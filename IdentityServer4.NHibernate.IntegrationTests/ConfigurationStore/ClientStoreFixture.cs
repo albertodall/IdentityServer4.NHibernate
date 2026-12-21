@@ -413,6 +413,99 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             await CleanupTestDataAsync(testDb);
         }
 
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Retrieve_Client_With_All_Its_Collections(TestDatabase testDb)
+        {
+            var testClient = new Client
+            {
+                ClientId = Guid.NewGuid().ToString(),
+                ClientName = "Properties Test Client",
+                AllowedCorsOrigins = { "https://localhost" },
+                AllowedGrantTypes = GrantTypes.HybridAndClientCredentials,
+                AllowedScopes = { "openid", "profile", "api1" },
+                Claims = { new ClientClaim("test", "value") },
+                ClientSecrets = { new Secret("secret".Sha256()) },
+                IdentityProviderRestrictions = { "AD" },
+                PostLogoutRedirectUris = { "https://locahost/signout-callback" },
+                Properties = { { "foo1", "bar1" }, { "foo2", "bar2" } },
+                RedirectUris = { "https://locahost/signin" }
+            };
+
+            var requestedClient = await SaveAndRetrieveClientAsync(testDb, testClient);
+
+            requestedClient.Should().BeEquivalentTo(testClient);
+
+            await CleanupTestDataAsync(testDb);
+        }
+
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Retrieve_Client_With_Many_Collections_In_Under_Five_Seconds(TestDatabase testDb)
+        {
+            var testClient = new Client
+            {
+                ClientId = Guid.NewGuid().ToString(),
+                ClientName = "Test client with URIs",
+                AllowedScopes = { "openid", "profile", "api1" },
+                AllowedGrantTypes = GrantTypes.CodeAndClientCredentials
+            };
+
+            for (var i = 0; i < 50; i++)
+            {
+                testClient.RedirectUris.Add($"https://localhost/{i}");
+                testClient.PostLogoutRedirectUris.Add($"https://localhost/{i}");
+                testClient.AllowedCorsOrigins.Add($"https://localhost:{i}");
+            }
+
+            using (var session = testDb.OpenSession())
+            {
+                await session.SaveAsync(testClient.ToEntity());
+                for (var i = 0; i < 50; i++)
+                {
+                    await session.SaveAsync(new Client
+                    {
+                        ClientId = testClient.ClientId + i,
+                        ClientName = testClient.ClientName,
+                        AllowedScopes = testClient.AllowedScopes,
+                        AllowedGrantTypes = testClient.AllowedGrantTypes,
+                        RedirectUris = testClient.RedirectUris,
+                        PostLogoutRedirectUris = testClient.PostLogoutRedirectUris,
+                        AllowedCorsOrigins = testClient.AllowedCorsOrigins
+                    }.ToEntity());
+                }
+                await session.FlushAsync();
+            }
+
+            var loggerMock = new Mock<ILogger<ClientStore>>();
+            using (var session = testDb.OpenSession())
+            {
+                var store = new ClientStore(session, loggerMock.Object);
+                var findClient = store.FindClientByIdAsync(testClient.ClientId);
+
+                (await Task.WhenAny(findClient, Task.Delay(TimeSpan.FromSeconds(5)))).Should().BeSameAs(findClient);
+                (await findClient).Should().BeEquivalentTo(testClient);
+            }
+
+            await CleanupTestDataAsync(testDb);
+        }
+
+        private static async Task<Client> SaveAndRetrieveClientAsync(TestDatabase testDb, Client testClient)
+        {
+            using (var session = testDb.OpenSession())
+            {
+                await session.SaveAsync(testClient.ToEntity());
+                await session.FlushAsync();
+            }
+
+            var loggerMock = new Mock<ILogger<ClientStore>>();
+            using (var session = testDb.OpenSession())
+            {
+                var store = new ClientStore(session, loggerMock.Object);
+                return await store.FindClientByIdAsync(testClient.ClientId);
+            }
+        }
+
         private static async Task CleanupTestDataAsync(TestDatabase db)
         {
             using (var session = db.OpenSession())

@@ -57,8 +57,15 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
             Property(p => p.IncludeJwtId, map => map.NotNullable(true));
             Property(p => p.AlwaysSendClientClaims, map => map.NotNullable(true));
             Property(p => p.UpdateAccessTokenClaimsOnRefresh, map => map.NotNullable(true));
-            Property(p => p.RefreshTokenExpiration);
-            Property(p => p.AccessTokenType);
+            Property(p => p.RefreshTokenExpiration, map => map.NotNullable(true));
+            Property(p => p.AccessTokenType, map => map.NotNullable(true));
+            Property(p => p.RequireRequestObject, map => map.NotNullable(true));
+            Property(p => p.UserSsoLifetime);
+            Property(p => p.DeviceCodeLifetime, map => map.NotNullable(true));
+            Property(p => p.Created, map => map.NotNullable(true));
+            Property(p => p.Updated);
+            Property(p => p.LastAccessed);
+            Property(p => p.NonEditable, map => map.NotNullable(true));
 
             Set(p => p.AllowedGrantTypes, map =>
             {

@@ -10,7 +10,7 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
         {
             Id(p => p.ID);
 
-            Property(p => p.Enabled);
+            Property(p => p.Enabled, map => map.NotNullable(true));
             Property(p => p.Name, map => 
             {
                 map.Length(200);
@@ -20,8 +20,9 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 
             Property(p => p.DisplayName, map => map.Length(200));
             Property(p => p.Description, map => map.Length(1000));
-            Property(p => p.Emphasize);
-            Property(p => p.ShowInDiscoveryDocument);
+            Property(p => p.Required, map => map.NotNullable(true));
+            Property(p => p.Emphasize, map => map.NotNullable(true));
+            Property(p => p.ShowInDiscoveryDocument, map => map.NotNullable(true));
 
             Set(p => p.UserClaims, map => 
             {
@@ -34,6 +35,19 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
                 map.Cascade(Cascade.All.Include(Cascade.DeleteOrphans));
             },   
                 r => r.OneToMany(m => m.Class(typeof(ApiScopeClaim)))
+            );
+
+            Set(p => p.Properties, map =>
+            {
+                map.Key(fk =>
+                {
+                    fk.Column("ApiScopeId");
+                    fk.NotNullable(true);
+                    fk.ForeignKey("FK_ApiScopeProperties_ApiScope");
+                });
+                map.Cascade(Cascade.All.Include(Cascade.DeleteOrphans));
+            },
+                r => r.OneToMany(m => m.Class(typeof(ApiScopeProperty)))
             );
         }
     }

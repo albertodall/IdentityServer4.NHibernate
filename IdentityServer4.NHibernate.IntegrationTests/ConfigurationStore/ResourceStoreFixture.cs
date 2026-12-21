@@ -412,7 +412,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             await CleanupTestDataAsync(testDb);
         }
 
-
         private static IdentityResource CreateTestIdentityResource(string name)
         {
             return new IdentityResource()

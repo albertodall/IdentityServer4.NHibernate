@@ -36,6 +36,8 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Operational
             {
                 map.Index("IX_PersistedGrant_Expiration");
             });
+            Property(p => p.ConsumedTime);
+            Property(p => p.Description, map => map.Length(200));
             Property(p => p.Data, map => 
             {
                 map.Length(50000);

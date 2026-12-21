@@ -34,6 +34,7 @@ namespace IdentityServer4.NHibernate.Extensions
             mapper.AddMapping<ApiResourceScopeMap>();
             mapper.AddMapping<ApiScopeMap>();
             mapper.AddMapping<ApiScopeClaimMap>();
+            mapper.AddMapping<ApiScopePropertyMap>();
 
             return mapper;
         }

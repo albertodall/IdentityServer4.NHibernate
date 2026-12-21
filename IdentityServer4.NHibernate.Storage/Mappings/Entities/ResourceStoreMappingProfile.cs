@@ -44,6 +44,9 @@ namespace IdentityServer4.NHibernate.Mappings.Entities
                 .ReverseMap()
                     .ForMember(dst => dst.Type, opt => opt.MapFrom(src => src));
 
+            CreateMap<ApiScopeProperty, KeyValuePair<string, string>>()
+                .ReverseMap();
+
             CreateMap<ApiScope, Models.ApiScope>(MemberList.Destination)
                 .ConstructUsing(src => new Models.ApiScope())
                 .ForMember(dst => dst.Properties, opt => opt.MapFrom(src => src.Properties))

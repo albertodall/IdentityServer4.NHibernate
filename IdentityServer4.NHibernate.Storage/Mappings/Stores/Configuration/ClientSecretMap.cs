@@ -13,11 +13,19 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 
             Property(p => p.Value, map =>
             {
-                map.Length(2000);
+                map.Length(4000);
                 map.NotNullable(true);
             });
 
             Property(p => p.Expiration);
+
+            Property(p => p.Type, map =>
+            {
+                map.Length(250);
+                map.NotNullable(true);
+            });
+
+            Property(p => p.Created, map => map.NotNullable(true));
         }
     }
 }

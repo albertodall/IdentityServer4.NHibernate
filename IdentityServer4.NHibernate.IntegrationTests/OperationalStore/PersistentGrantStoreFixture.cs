@@ -245,7 +245,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 ClientId = "test_client",
                 SubjectId = "test_subject",
                 CreationTime = new DateTime(2018, 11, 01),
+                Description = "test grant",
                 Expiration = new DateTime(2018, 11, 30),
+                ConsumedTime = new DateTime(2018, 11, 15),
                 Data = "test data for this grant"
             };
         }

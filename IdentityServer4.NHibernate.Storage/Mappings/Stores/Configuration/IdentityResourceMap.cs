@@ -19,10 +19,13 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 
             Property(p => p.DisplayName, map => map.Length(200));
             Property(p => p.Description, map => map.Length(1000));
-            Property(p => p.Required);
+            Property(p => p.Required, map => map.NotNullable(true));
             Property(p => p.ShowInDiscoveryDocument, map => map.NotNullable(true));
-            Property(p => p.Emphasize);
-            Property(p => p.Enabled);
+            Property(p => p.Emphasize, map => map.NotNullable(true));
+            Property(p => p.Enabled, map => map.NotNullable(true));
+            Property(p => p.Created, map => map.NotNullable(true));
+            Property(p => p.Updated);
+            Property(p => p.NonEditable, map => map.NotNullable(true));
 
             Set(p => p.UserClaims, map => 
             {
