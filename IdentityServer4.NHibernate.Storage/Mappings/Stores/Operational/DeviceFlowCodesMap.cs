@@ -34,7 +34,11 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Operational
 
             Property(p => p.Description, map => map.Length(200));
             Property(p => p.CreationTime, map => map.NotNullable(true));
-            Property(p => p.Expiration, map => map.NotNullable(true));
+            Property(p => p.Expiration, map =>
+            {
+                map.NotNullable(true);
+                map.Index("IX_DeviceFlowCodes_Expiration");
+            });
             Property(p => p.Data, map => 
             {
                 map.Length(50000);

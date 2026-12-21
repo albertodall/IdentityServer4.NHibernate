@@ -6,6 +6,7 @@ using IdentityServer4.NHibernate.Options;
 namespace IdentityServer4.NHibernate.Extensions
 {
     using global::NHibernate.Cfg;
+    using global::NHibernate.Mapping;
 
     /// <summary>
     /// Extension methods for configuring NHibernate.
@@ -70,7 +71,21 @@ namespace IdentityServer4.NHibernate.Extensions
             var mapper = new OperationalStoreModelMapper(options);
             mapper.AddPersistedGrantContextMappings();
             configuration.AddMapping(mapper.CompileMappingForAllExplicitlyAddedEntities());
+
+            var persistedGrants = configuration.GetClassMapping(typeof(Entities.PersistedGrant)).Table;
+            AddIndex(persistedGrants, "IX_Subject_Client_Type", "SubjectId", "ClientId", "Type");
+            AddIndex(persistedGrants, "IX_Subject_Session_Type", "SubjectId", "SessionId", "Type");
+
             return configuration;
+        }
+
+        private static void AddIndex(Table table, string indexName, params string[] columnNames)
+        {
+            var index = table.GetOrCreateIndex(indexName);
+            foreach (var columnName in columnNames)
+            {
+                index.AddColumn(table.GetColumn(new Column(columnName)));
+            }
         }
     }
 }
