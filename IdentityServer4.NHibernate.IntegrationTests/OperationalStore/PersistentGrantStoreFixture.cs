@@ -106,7 +106,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             using (var session = testDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, loggerMock.Object);
-                (await store.GetAsync(testGrant.Key)).Should().NotBeNull();
+                (await store.GetAsync(testGrant.Key)).Should().BeEquivalentTo(testGrant);
             }
 
             await CleanupTestDataAsync(testDb);
