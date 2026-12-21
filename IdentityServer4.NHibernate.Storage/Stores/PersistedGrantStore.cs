@@ -190,12 +190,12 @@ namespace IdentityServer4.NHibernate.Stores
 
             if (!string.IsNullOrWhiteSpace(filter.SessionId))
             {
-                query.Where(grant => grant.SubjectId == filter.SubjectId);
+                query.Where(grant => grant.SessionId == filter.SessionId);
             }
 
             if (!string.IsNullOrWhiteSpace(filter.ClientId))
             {
-                query.Where(grant => grant.ClientId == filter.SubjectId);
+                query.Where(grant => grant.ClientId == filter.ClientId);
             }
 
             if (!string.IsNullOrWhiteSpace(filter.Type))
