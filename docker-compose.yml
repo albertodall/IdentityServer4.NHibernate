@@ -1,30 +1,27 @@
-version: '3.2'
-
 services:
-  sql2019-db:
-    container_name: ids4nh-sql2019
-    image: mcr.microsoft.com/mssql/server
+  sqlserver-db:
+    container_name: ids4nh-sqlserver
+    image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
-      SA_PASSWORD: "Passw0rd1!"
+      MSSQL_SA_PASSWORD: "Passw0rd1!"
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Express"
     ports:
       - "1433:1433"
-      
+
   postgresql-db:
     container_name: ids4nh-postgresql
-    image: postgres:alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_PASSWORD: "Passw0rd1!"
     ports:
       - "5432:5432"
-      
+
   mysql-db:
     container_name: ids4nh-mysql
-    image: mysql
+    image: mysql:8.4
     cap_add:
       - SYS_NICE
-    command: --default-authentication-plugin=mysql_native_password
     environment:
       MYSQL_ROOT_PASSWORD: "Passw0rd1!"
     ports:

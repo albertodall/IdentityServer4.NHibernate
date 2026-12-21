@@ -1,0 +1,144 @@
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  branches:
+    include:
+      - master
+      - release/*
+  tags:
+    include:
+      - '*'
+  paths:
+    exclude:
+      - README.md
+      - RELEASENOTES.md
+      - LICENSE.md
+      - docker-compose.yml
+
+pr:
+  branches:
+    include:
+      - master
+      - release/*
+
+resources:
+  containers:
+    - container: ids4nh-sqlserver
+      image: mcr.microsoft.com/mssql/server:2025-latest
+      env:
+        MSSQL_SA_PASSWORD: $(testDatabasePassword)
+        ACCEPT_EULA: 'Y'
+        MSSQL_PID: 'Express'
+      ports:
+        - 1433:1433
+    - container: ids4nh-postgresql
+      image: postgres:18-alpine
+      env:
+        POSTGRES_PASSWORD: $(testDatabasePassword)
+      ports:
+        - 5432:5432
+    - container: ids4nh-mysql
+      image: mysql:8.4
+      env:
+        MYSQL_ROOT_PASSWORD: $(testDatabasePassword)
+      ports:
+        - 3306:3306
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  solution: 'IdentityServer4.NHibernate.sln'
+  testDatabasePassword: 'Passw0rd1!'
+
+jobs:
+  - job: BuildAndTest
+    displayName: 'Build, test and package'
+    services:
+      sqlserver: ids4nh-sqlserver
+      postgresql: ids4nh-postgresql
+      mysql: ids4nh-mysql
+    steps:
+      - checkout: self
+        fetchDepth: 0
+        fetchTags: true
+
+      - task: UseDotNet@2
+        displayName: 'Install .NET SDK 10.0'
+        inputs:
+          packageType: 'sdk'
+          version: '10.0.x'
+
+      - pwsh: |
+          $version = dotnet msbuild IdentityServer4.NHibernate/IdentityServer4.NHibernate.csproj -t:MinVer -getProperty:Version
+          Write-Host "Package version: $version"
+          Write-Host "##vso[task.setvariable variable=PackageVersion]$version"
+        displayName: 'Calculate version with MinVer'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Build solution'
+        inputs:
+          command: 'build'
+          projects: '$(solution)'
+          arguments: '--configuration $(buildConfiguration)'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Run integration tests'
+        inputs:
+          command: 'test'
+          projects: '**/IdentityServer4.NHibernate.IntegrationTests.csproj'
+          arguments: '--configuration $(buildConfiguration) --no-build'
+          testRunTitle: 'Integration tests'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Build library project'
+        inputs:
+          command: 'build'
+          projects: '**/IdentityServer4.NHibernate.csproj'
+          arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/lib'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Publish Storage project to allow schema scripts creation'
+        inputs:
+          command: 'publish'
+          publishWebProjects: false
+          projects: '**/IdentityServer4.NHibernate.Storage.csproj'
+          arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/storagelib'
+          zipAfterPublish: false
+          modifyOutputPath: false
+
+      - task: PowerShell@2
+        displayName: 'Create schema scripts'
+        inputs:
+          targetType: 'filePath'
+          filePath: './Export-DatabaseSchemas.ps1'
+          arguments: '-PublishPath $(Build.ArtifactStagingDirectory)/storagelib -OutputPath $(Build.ArtifactStagingDirectory)/lib'
+          failOnStderr: true
+          pwsh: true
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Create NuGet package'
+        inputs:
+          command: 'pack'
+          packagesToPack: '**/IdentityServer4.NHibernate.csproj'
+          packDirectory: '$(Build.ArtifactStagingDirectory)/package'
+          nobuild: true
+          versioningScheme: 'off'
+          buildProperties: 'NuspecFile=$(Build.ArtifactStagingDirectory)/lib/IdentityServer4.Contrib.NHibernate.nuspec;NuspecProperties="version=$(PackageVersion)"'
+
+      - task: CopyFiles@2
+        displayName: 'Copy additional assets'
+        inputs:
+          SourceFolder: '$(Build.SourcesDirectory)'
+          Contents: |
+            README.md
+            RELEASENOTES.md
+          TargetFolder: '$(Build.ArtifactStagingDirectory)/package'
+          OverWrite: true
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publish package artifact'
+        inputs:
+          targetPath: '$(Build.ArtifactStagingDirectory)/package'
+          artifact: 'package'

@@ -89,7 +89,7 @@ This package has been built using these awesome Open Source projects:
 - [.NET Core](https://github.com/dotnet)
 - [AutoMapper](https://github.com/AutoMapper)
 - [FluentAssertions](https://github.com/fluentassertions)
-- [GitVersion](https://github.com/GitTools/GitVersion)
+- [MinVer](https://github.com/adamralph/minver)
 - [Moq](https://github.com/moq)
 - [NHibernate](https://github.com/NHibernate)
 - [XUnit](https://github.com/XUnit)

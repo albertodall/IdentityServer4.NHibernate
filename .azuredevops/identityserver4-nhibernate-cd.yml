@@ -1,0 +1,89 @@
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+parameters:
+  - name: publishPreview
+    displayName: 'Publish preview'
+    type: boolean
+    default: false
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'IdentityServer4.NHibernate - CI'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  nuGetSourceFeed: 'https://api.nuget.org/v3/index.json'
+  gitHubConnection: 'albertodall'
+
+stages:
+  - stage: Version
+    displayName: 'Read package version'
+    jobs:
+      - job: ReadVersion
+        displayName: 'Read package version'
+        steps:
+          - checkout: none
+
+          - download: ci
+            artifact: package
+
+          - bash: |
+              package=$(basename "$PIPELINE_WORKSPACE"/ci/package/*.nupkg .nupkg)
+              version=${package#IdentityServer4.Contrib.NHibernate.}
+              isRelease=False
+              if [[ "$SOURCE_BRANCH" == refs/tags/* && "$version" != *-* ]]; then isRelease=True; fi
+              echo "Version: $version, built from $SOURCE_BRANCH, release: $isRelease"
+              if [[ $isRelease == False && "${{ parameters.publishPreview }}" != True ]]; then
+                echo "##vso[task.logissue type=error]$version is a pre-release; enable 'Publish preview' to publish it."
+                exit 1
+              fi
+              echo "##vso[task.setvariable variable=PackageVersion;isOutput=true]$version"
+              echo "##vso[task.setvariable variable=IsRelease;isOutput=true]$isRelease"
+            env:
+              SOURCE_BRANCH: $(resources.pipeline.ci.sourceBranch)
+            name: Package
+            displayName: 'Read version from package'
+
+  - stage: PublishToNuGet
+    displayName: 'Publish package to NuGet.org'
+    dependsOn: Version
+    jobs:
+      - deployment: Publish
+        displayName: 'Publish package'
+        environment: 'NuGet Feed'
+        variables:
+          PackageVersion: $[ stageDependencies.Version.ReadVersion.outputs['Package.PackageVersion'] ]
+          IsRelease: $[ stageDependencies.Version.ReadVersion.outputs['Package.IsRelease'] ]
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: ci
+                  artifact: package
+
+                - script: dotnet nuget push "$(Pipeline.Workspace)/ci/package/*.nupkg" --source "$(nuGetSourceFeed)" --api-key "$NUGET_API_KEY"
+                  displayName: 'Push package to NuGet.org'
+                  env:
+                    NUGET_API_KEY: $(NuGetApiKey)
+
+                - task: GitHubRelease@1
+                  displayName: 'Create GitHub release'
+                  condition: and(succeeded(), eq(variables['IsRelease'], 'True'))
+                  inputs:
+                    gitHubConnection: '$(gitHubConnection)'
+                    repositoryName: '$(Build.Repository.Name)'
+                    action: 'create'
+                    target: '$(resources.pipeline.ci.sourceCommit)'
+                    tagSource: 'userSpecifiedTag'
+                    tag: '$(PackageVersion)'
+                    title: 'v$(PackageVersion)'
+                    releaseNotesFilePath: '$(Pipeline.Workspace)/ci/package/RELEASENOTES.md'
+                    assets: '$(Pipeline.Workspace)/ci/package/*.nupkg'
+                    changeLogCompareToRelease: 'lastFullRelease'
+                    changeLogType: 'commitBased'

@@ -8,14 +8,17 @@ Param(
     [string] $OutputPath
 )
 
-if (Test-Path -Path "$PublishPath\IdentityServer4.NHibernate.Storage.dll" -PathType Leaf) {
-    Write-Host "Assembly $PublishPath\IdentityServer4.NHibernate.Storage.dll found. Adding types..."
-    Add-Type -AssemblyName "$PublishPath\IdentityServer4.NHibernate.Storage.dll"
+$storageAssembly = Join-Path $PublishPath "IdentityServer4.NHibernate.Storage.dll"
+$nhibernateAssembly = Join-Path $PublishPath "NHibernate.dll"
+
+if (Test-Path -Path $storageAssembly -PathType Leaf) {
+    Write-Host "Assembly $storageAssembly found. Adding types..."
+    Add-Type -Path $storageAssembly
 }
 
-if (Test-Path -Path "$PublishPath\NHibernate.dll" -PathType Leaf) {
-    Write-Host "Assembly $PublishPath\NHibernate.dll found. Adding types..."
-    Add-Type -AssemblyName "$PublishPath\NHibernate.dll"
+if (Test-Path -Path $nhibernateAssembly -PathType Leaf) {
+    Write-Host "Assembly $nhibernateAssembly found. Adding types..."
+    Add-Type -Path $nhibernateAssembly
 }
 
 $configStoreOptions = New-Object IdentityServer4.NHibernate.Options.ConfigurationStoreOptions
@@ -26,7 +29,7 @@ $exportableConfigurations = [IdentityServer4.NHibernate.Database.Databases].GetM
     | Where-Object { ($_.Name -inotlike '*equals*') -and ($_.Name -inotlike '*memory*')}
 
 if ($exportableConfigurations -eq $null) {
-    Write-Host "No database configurations found in assembly $PublishPath\IdentityServer4.NHibernate.Storage.dll"
+    Write-Host "No database configurations found in assembly $storageAssembly"
 } else {
     Write-Host Found ($exportableConfigurations | Measure-Object).Count configurations
 
