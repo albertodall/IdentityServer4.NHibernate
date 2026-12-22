@@ -71,14 +71,17 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns></returns>
         public async Task<IEnumerable<Models.ApiResource>> FindApiResourcesByScopeNameAsync(IEnumerable<string> scopeNames)
         {
+            var resourcesWithScopes = QueryOver.Of<Entities.ApiResource>()
+                .JoinQueryOver<ApiResourceScope>(api => api.Scopes)
+                    .Where(s => s.Scope.IsIn(scopeNames.ToList()))
+                .Select(api => api.ID);
+
             var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
+                .WithSubquery.WhereProperty(api => api.ID).In(resourcesWithScopes)
                 .Fetch(SelectMode.Fetch, api => api.Secrets)
                 .Fetch(SelectMode.Fetch, api => api.Scopes)
                 .Fetch(SelectMode.Fetch, api => api.UserClaims)
                 .Fetch(SelectMode.Fetch, api => api.Properties)
-                // Left specification is mandatory for NHibernate to eagerly fetch the associations
-                .Left.JoinQueryOver<ApiResourceScope>(api => api.Scopes)
-                    .Where(s => s.Scope.IsIn(scopeNames.ToList()))
                 .TransformUsing(Transformers.DistinctRootEntity);
 
             var results = await resourcesQuery.ListAsync();
