@@ -70,12 +70,6 @@ jobs:
           packageType: 'sdk'
           version: '10.0.x'
 
-      - pwsh: |
-          $version = dotnet msbuild IdentityServer4.NHibernate/IdentityServer4.NHibernate.csproj -t:MinVer -getProperty:Version
-          Write-Host "Package version: $version"
-          Write-Host "##vso[task.setvariable variable=PackageVersion]$version"
-        displayName: 'Calculate version with MinVer'
-
       - task: DotNetCoreCLI@2
         displayName: 'Build solution'
         inputs:
@@ -105,13 +99,6 @@ jobs:
           testRunTitle: 'Integration tests'
 
       - task: DotNetCoreCLI@2
-        displayName: 'Build library project'
-        inputs:
-          command: 'build'
-          projects: '**/IdentityServer4.NHibernate.csproj'
-          arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/lib'
-
-      - task: DotNetCoreCLI@2
         displayName: 'Publish Storage project to allow schema scripts creation'
         inputs:
           command: 'publish'
@@ -126,7 +113,7 @@ jobs:
         inputs:
           targetType: 'filePath'
           filePath: './Export-DatabaseSchemas.ps1'
-          arguments: '-PublishPath $(Build.ArtifactStagingDirectory)/storagelib -OutputPath $(Build.ArtifactStagingDirectory)/lib'
+          arguments: '-PublishPath $(Build.ArtifactStagingDirectory)/storagelib -OutputPath $(Build.ArtifactStagingDirectory)/scripts'
           failOnStderr: true
           pwsh: true
 
@@ -138,7 +125,7 @@ jobs:
           packDirectory: '$(Build.ArtifactStagingDirectory)/package'
           nobuild: true
           versioningScheme: 'off'
-          buildProperties: 'NuspecFile=$(Build.ArtifactStagingDirectory)/lib/IdentityServer4.Contrib.NHibernate.nuspec;NuspecProperties="version=$(PackageVersion)"'
+          buildProperties: 'SchemaScriptsDirectory=$(Build.ArtifactStagingDirectory)/scripts'
 
       - task: CopyFiles@2
         displayName: 'Copy additional assets'
