@@ -398,6 +398,18 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         }
 
         [Fact]
+        public async Task Should_Throw_If_Api_Resource_Names_Are_Null()
+        {
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
+                await store.Invoking(s => s.FindApiResourcesByNameAsync(null))
+                    .Should().ThrowAsync<ArgumentNullException>()
+                    .WithParameterName("apiResourceNames");
+            }
+        }
+
+        [Fact]
         public async Task Should_Not_Retrieve_Api_Resources_With_Different_Case()
         {
             var testApiResource = CreateTestApiResource(Guid.NewGuid().ToString(), new[] { "user_claim" });

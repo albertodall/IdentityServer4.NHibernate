@@ -41,6 +41,8 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns></returns>
         public async Task<IEnumerable<Models.ApiResource>> FindApiResourcesByNameAsync(IEnumerable<string> apiResourceNames)
         {
+            if (apiResourceNames == null) throw new ArgumentNullException(nameof(apiResourceNames));
+
             var names = apiResourceNames.ToList();
             var byName = Restrictions.On<Entities.ApiResource>(r => r.Name).IsIn(names);
 
