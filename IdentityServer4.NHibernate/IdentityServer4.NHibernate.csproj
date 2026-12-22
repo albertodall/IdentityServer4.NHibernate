@@ -43,6 +43,7 @@
     <None Include="icon.png" Pack="true" PackagePath="" />
     <None Include="..\README.md" Pack="true" PackagePath="" />
     <None Include="$(SchemaScriptsDirectory)/*.sql" Pack="true" PackagePath="content/Scripts" Condition="'$(SchemaScriptsDirectory)' != ''" />
+    <None Include="..\Migrations\**\*.sql" Pack="true" PackagePath="content/Scripts/Migrations" />
   </ItemGroup>
 
   <Target Name="IncludeStorageAssemblyInPackage">
