@@ -412,6 +412,60 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             await CleanupTestDataAsync(testDb);
         }
 
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Retrieve_Api_Scope_And_Its_Claims_By_Name(TestDatabase testDb)
+        {
+            var testApiScope = CreateTestApiScopeForResource(Guid.NewGuid().ToString(), new[] { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() });
+
+            using (var session = testDb.OpenSession())
+            {
+                await session.SaveAsync(testApiScope.ToEntity());
+                await session.FlushAsync();
+            }
+
+            var loggerMock = new Mock<ILogger<ResourceStore>>();
+            IList<ApiScope> scopes;
+            using (var session = testDb.OpenStatelessSession())
+            {
+                var store = new ResourceStore(session, loggerMock.Object);
+                scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();
+            }
+
+            scopes.Should().ContainSingle();
+            scopes.Single().Name.Should().Be(testApiScope.Name);
+            scopes.Single().UserClaims.Should().BeEquivalentTo(testApiScope.UserClaims);
+
+            await CleanupTestDataAsync(testDb);
+        }
+
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Retrieve_Only_Requested_Api_Scopes(TestDatabase testDb)
+        {
+            var testApiScope = CreateTestApiScopeForResource(Guid.NewGuid().ToString(), new[] { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() });
+            var otherApiScope = CreateTestApiScopeForResource(Guid.NewGuid().ToString(), new[] { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() });
+
+            using (var session = testDb.OpenSession())
+            {
+                await session.SaveAsync(testApiScope.ToEntity());
+                await session.SaveAsync(otherApiScope.ToEntity());
+                await session.FlushAsync();
+            }
+
+            var loggerMock = new Mock<ILogger<ResourceStore>>();
+            IList<ApiScope> scopes;
+            using (var session = testDb.OpenStatelessSession())
+            {
+                var store = new ResourceStore(session, loggerMock.Object);
+                scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();
+            }
+
+            scopes.Select(s => s.Name).Should().Equal(testApiScope.Name);
+
+            await CleanupTestDataAsync(testDb);
+        }
+
         private static IdentityResource CreateTestIdentityResource(string name)
         {
             return new IdentityResource()

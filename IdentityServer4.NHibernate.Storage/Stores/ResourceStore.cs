@@ -118,7 +118,8 @@ namespace IdentityServer4.NHibernate.Stores
             var apiScopesQuery = _session.QueryOver<Entities.ApiScope>()
                 .Fetch(SelectMode.Fetch, scope => scope.UserClaims)
                 .Fetch(SelectMode.Fetch, scope => scope.Properties)
-                .Where(scope => scope.Name.IsIn(scopeNames.ToList()));
+                .Where(scope => scope.Name.IsIn(scopeNames.ToList()))
+                .TransformUsing(Transformers.DistinctRootEntity);
 
             var results = await apiScopesQuery.ListAsync();
 
@@ -152,6 +153,7 @@ namespace IdentityServer4.NHibernate.Stores
                 var apiScopes = _session.QueryOver<Entities.ApiScope>()
                     .Fetch(SelectMode.Fetch, scope => scope.UserClaims)
                     .Fetch(SelectMode.Fetch, scope => scope.Properties)
+                    .TransformUsing(Transformers.DistinctRootEntity)
                     .Future();
 
                 result = new Resources(
