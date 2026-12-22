@@ -7,10 +7,9 @@ using IdentityServer4.NHibernate.Extensions;
 using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
 using IdentityServer4.NHibernate.Services;
-using Moq;
 using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.Services
@@ -67,8 +66,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
 
             var ctx = CreateHttpContextAccessor(testDb);
 
-            var loggerMock = new Mock<ILogger<CorsPolicyService>>();
-            var service = new CorsPolicyService(ctx, loggerMock.Object);
+            var service = new CorsPolicyService(ctx, NullLogger<CorsPolicyService>.Instance);
             var result = await service.IsOriginAllowedAsync(testCorsOrigin);
 
             result.Should().BeTrue();
@@ -95,8 +93,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
 
             var ctx = CreateHttpContextAccessor(testDb);
 
-            var loggerMock = new Mock<ILogger<CorsPolicyService>>();
-            var service = new CorsPolicyService(ctx, loggerMock.Object);
+            var service = new CorsPolicyService(ctx, NullLogger<CorsPolicyService>.Instance);
             var result = await service.IsOriginAllowedAsync("https://not.allowed.site.it");
 
             result.Should().BeFalse();

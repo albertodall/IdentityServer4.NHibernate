@@ -18,7 +18,6 @@
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="1.1.1" />
     <PackageVersion Include="Microsoft.SqlServer.SqlManagementObjects" Version="161.47008.0" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
-    <PackageVersion Include="Moq" Version="4.17.2" />
     <PackageVersion Include="MySql.Data" Version="8.0.28" />
     <PackageVersion Include="NHibernate" Version="5.7.1" />
     <PackageVersion Include="Npgsql" Version="5.0.12" />

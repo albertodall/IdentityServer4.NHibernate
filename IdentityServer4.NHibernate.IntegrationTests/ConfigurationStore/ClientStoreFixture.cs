@@ -8,8 +8,7 @@ using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
 using IdentityServer4.Models;
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
@@ -53,10 +52,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -70,10 +68,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         public async Task Should_Not_Retrieve_Non_Existing_Client(TestDatabase testDb)
         {
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync("not_existing_client");
             }
 
@@ -106,10 +103,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -143,10 +139,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -180,10 +175,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -217,10 +211,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -254,10 +247,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -291,10 +283,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -328,10 +319,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -364,10 +354,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -400,10 +389,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
             }
 
@@ -477,10 +465,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 var findClient = store.FindClientByIdAsync(testClient.ClientId);
 
                 (await Task.WhenAny(findClient, Task.Delay(TimeSpan.FromSeconds(5)))).Should().BeSameAs(findClient);
@@ -498,10 +485,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ClientStore>>();
             using (var session = testDb.OpenSession())
             {
-                var store = new ClientStore(session, loggerMock.Object);
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 return await store.FindClientByIdAsync(testClient.ClientId);
             }
         }

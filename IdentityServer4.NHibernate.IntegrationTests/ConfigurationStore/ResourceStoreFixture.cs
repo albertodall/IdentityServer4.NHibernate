@@ -8,9 +8,8 @@ using IdentityServer4.Models;
 using IdentityServer4.NHibernate.Extensions;
 using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
-using Moq;
 using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
@@ -52,11 +51,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<ApiResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByScopeNameAsync(new[] { testApiScope1.Name })).ToList();
             }
 
@@ -96,11 +94,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<ApiResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByScopeNameAsync(new[] { testScope1, testScope2 })).ToList();
             }
 
@@ -137,11 +134,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<ApiResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.FindApiResourcesByScopeNameAsync(new[] { testScope1, testScope2, testScope3 });
             }
 
@@ -162,11 +158,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<ApiResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.FindApiResourcesByScopeNameAsync(new[] {"non_existing_scope"});
             }
 
@@ -190,11 +185,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             ApiResource resource;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resource = (await store.FindApiResourcesByNameAsync(new[] { testApiResource.Name })).SingleOrDefault();
             }
 
@@ -221,11 +215,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<ApiResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByNameAsync(new[] { testApiResource1.Name })).ToList();
             }
 
@@ -239,11 +232,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Not_Retrieve_Non_Existing_Api_Resource(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             ApiResource resource;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resource = (await store.FindApiResourcesByNameAsync(new [] { "non_existing_api_resource" })).SingleOrDefault();
             }
 
@@ -288,11 +280,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             Resources resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.GetAllResourcesAsync();
             }
 
@@ -336,11 +327,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             Resources resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.GetAllResourcesAsync();
             }
 
@@ -367,11 +357,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<IdentityResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindIdentityResourcesByScopeNameAsync(new[] { testIdentityResourceName })).ToList();
             }
 
@@ -397,11 +386,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IEnumerable<IdentityResource> resources;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindIdentityResourcesByScopeNameAsync(new[] { testIdentityResource1.Name }))
                     .ToList();
             }
@@ -424,11 +412,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IList<ApiScope> scopes;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();
             }
 
@@ -453,11 +440,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await session.FlushAsync();
             }
 
-            var loggerMock = new Mock<ILogger<ResourceStore>>();
             IList<ApiScope> scopes;
             using (var session = testDb.OpenStatelessSession())
             {
-                var store = new ResourceStore(session, loggerMock.Object);
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();
             }
 

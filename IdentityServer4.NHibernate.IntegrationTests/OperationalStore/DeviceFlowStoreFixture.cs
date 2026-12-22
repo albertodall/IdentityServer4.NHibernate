@@ -11,8 +11,7 @@ using IdentityServer4.NHibernate.Entities;
 using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
 using IdentityServer4.Stores.Serialization;
-using Microsoft.Extensions.Logging;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using NHibernate;
 using Xunit;
 
@@ -44,7 +43,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Store_DeviceCode_And_UserCode_When_Authorization_Successful(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
 
             var deviceCode = Guid.NewGuid().ToString();
             var userCode = Guid.NewGuid().ToString();
@@ -57,7 +55,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 await store.StoreDeviceAuthorizationAsync(deviceCode, userCode, data);
             }
 
@@ -79,7 +77,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Find_Stored_Data(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var deviceCode = Guid.NewGuid().ToString();
@@ -93,7 +90,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 await store.StoreDeviceAuthorizationAsync(deviceCode, userCode, data);
             }
 
@@ -118,7 +115,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Throw_Exception_If_UserCode_Already_Exists(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var existingUserCode = $"user_{Guid.NewGuid()}";
@@ -156,7 +152,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
 
                 Func<Task> act = async () => await store.StoreDeviceAuthorizationAsync($"device_{Guid.NewGuid()}", existingUserCode, deviceCodeData);
 
@@ -170,7 +166,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Throw_Exception_If_DeviceCode_Already_Exists(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var existingDeviceCode = $"device_{Guid.NewGuid()}";
@@ -210,7 +205,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
                 using (var session = testDb.SessionFactory.OpenSession())
                 {
-                    var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                    var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
 
                     Func<Task> act = async () => await store.StoreDeviceAuthorizationAsync(existingDeviceCode, $"user_{Guid.NewGuid()}", deviceCodeData);
 
@@ -227,7 +222,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Find_Existing_UserCode(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var testDeviceCode = $"device_{Guid.NewGuid()}";
@@ -269,7 +263,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             DeviceCode code;
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, serializer, loggerMock.Object);
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 code = await store.FindByUserCodeAsync(testUserCode);
             }
 
@@ -283,11 +277,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Return_Null_If_UserCode_Does_Not_Exist(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 var code = await store.FindByUserCodeAsync($"user_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
@@ -299,7 +292,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Retrieve_Data_By_DeviceCode(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var testDeviceCode = $"device_{Guid.NewGuid()}";
@@ -341,7 +333,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             DeviceCode code;
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, serializer, loggerMock.Object);
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 code = await store.FindByDeviceCodeAsync(testDeviceCode);
             }
 
@@ -355,10 +347,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Retrieve_Null_If_DeviceCode_Does_Not_Exist(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 var code = await store.FindByDeviceCodeAsync($"device_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
@@ -370,7 +361,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Update_Authorized_Device_Code(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var testDeviceCode = $"device_{Guid.NewGuid()}";
@@ -421,7 +411,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, serializer, loggerMock.Object);
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 await store.UpdateByUserCodeAsync(testUserCode, authorizedDeviceCode);
             }
 
@@ -449,7 +439,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Remove_Existing_DeviceCode(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             var testDeviceCode = $"device_{Guid.NewGuid()}";
@@ -483,7 +472,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, serializer, loggerMock.Object);
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 await store.RemoveByDeviceCodeAsync(testDeviceCode);
             }
 
@@ -499,12 +488,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Removing_An_Unexisting_DeviceCode_Does_Not_Throw_Exception(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
 
             using (var session = testDb.SessionFactory.OpenSession())
             {
-                var store = new DeviceFlowStore(session, serializer, loggerMock.Object);
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
 
                 Func<Task> act = async () => await store.RemoveByDeviceCodeAsync($"device_{Guid.NewGuid()}");
 

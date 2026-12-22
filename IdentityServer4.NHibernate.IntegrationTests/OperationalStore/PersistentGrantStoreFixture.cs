@@ -9,8 +9,7 @@ using IdentityServer4.NHibernate.Stores;
 using IdentityServer4.Models;
 using FluentAssertions;
 using IdentityServer4.Stores;
-using Microsoft.Extensions.Logging;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
@@ -42,11 +41,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Store_New_Grant(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.StoreAsync(testGrant);
             }
            
@@ -63,7 +61,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Update_Grant(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -74,7 +71,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             var newExpirationDate = testGrant.Expiration?.AddHours(1);
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 testGrant.Expiration = newExpirationDate;
                 await store.StoreAsync(testGrant);
             }
@@ -95,7 +92,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Get_Stored_Grant(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -105,7 +101,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 (await store.GetAsync(testGrant.Key)).Should().BeEquivalentTo(testGrant);
             }
 
@@ -117,7 +113,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Retrieve_Grant_By_SubjectId(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -128,7 +123,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             IList<PersistedGrant> foundGrants;
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 foundGrants = (await store.GetAllAsync(testGrant.SubjectId)).ToList();
             }
 
@@ -142,7 +137,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Remove_Persisted_Grant_By_Key(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -152,7 +146,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAsync(testGrant.Key);
             }
 
@@ -170,7 +164,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Remove_All_Persisted_Grant_By_Subject_And_Client(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -186,7 +179,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAllAsync(filter);
             }
 
@@ -204,7 +197,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         public async Task Should_Remove_All_Persisted_Grant_By_Subject_Client_Type(TestDatabase testDb)
         {
             var testGrant = CreateTestGrant();
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             using (var session = testDb.OpenSession())
             {
@@ -221,7 +213,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             using (var session = testDb.OpenSession())
             {
-                var store = new PersistedGrantStore(session, loggerMock.Object);
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAllAsync(filter);
             }
 
@@ -238,7 +230,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Filter_Grants_When_Retrieving_All(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             try
             {
@@ -248,7 +239,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 {
                     using (var session = testDb.OpenSession())
                     {
-                        var store = new PersistedGrantStore(session, loggerMock.Object);
+                        var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                         (await store.GetAllAsync(filter)).Should().HaveCount(expectedCount, DescribeFilter(filter));
                     }
                 }
@@ -263,7 +254,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [MemberData(nameof(TestDatabases))]
         public async Task Should_Filter_Grants_When_Removing_All(TestDatabase testDb)
         {
-            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
             try
             {
@@ -273,7 +263,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
                     using (var session = testDb.OpenSession())
                     {
-                        var store = new PersistedGrantStore(session, loggerMock.Object);
+                        var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                         await store.RemoveAllAsync(filter);
                     }
 
