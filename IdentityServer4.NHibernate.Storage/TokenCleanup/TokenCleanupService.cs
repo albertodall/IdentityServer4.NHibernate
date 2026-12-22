@@ -78,7 +78,7 @@ namespace IdentityServer4.NHibernate
 
                     if (expiredTokenFound > 0)
                     {
-                        _logger.LogInformation($"Removing {expiredTokenFound} expired grants");
+                        _logger.LogInformation("Removing {grantCount} expired grants", expiredTokenFound);
 
                         await _session.CreateQuery(deleteExpiredGrantsHql)
                             .SetParameterList("expiredGrantsIDs", expiredGrantsIDs)
