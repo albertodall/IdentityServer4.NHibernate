@@ -14,7 +14,7 @@
     <copyright></copyright>
     <tags>OAuth2 OAuth2.0 OpenIDConnect Security Identity IdentityServer IdentityServer4 NHibernate</tags>
     <dependencies>
-      <group targetFramework="netcoreapp3.1">
+      <group targetFramework="net10.0">
         <dependency id="IdentityServer4" version="4.0.0" />
         <dependency id="IdentityServer4.Storage" version="4.0.0" />
         <dependency id="NHibernate" version="5.7.1" />
@@ -22,9 +22,9 @@
     </dependencies>
   </metadata>
   <files>
-    <file src="IdentityServer4.NHibernate*.dll" target="lib/netcoreapp3.1" />
-    <file src="*.pdb" target="lib/netcoreapp3.1" />
-    <file src="*.xml" target="lib/netcoreapp3.1" />
+    <file src="IdentityServer4.NHibernate*.dll" target="lib/net10.0" />
+    <file src="*.pdb" target="lib/net10.0" />
+    <file src="*.xml" target="lib/net10.0" />
     <file src="*.sql" target="content/Scripts" />
     <file src="icon.png" target="" />
   </files>

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netcoreapp3.1</TargetFramework>
+    <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>IdentityServer4.NHibernate.Storage</AssemblyName>
     <PackageId>IdentityServer4.NHibernate.Storage</PackageId>
     <Description>NHibernate persistence layer for IdentityServer4</Description>
