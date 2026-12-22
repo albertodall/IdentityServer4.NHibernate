@@ -56,6 +56,31 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         }
 
         [Fact]
+        public async Task Should_Not_Retrieve_Client_With_Different_Case()
+        {
+            var testClient = new Client()
+            {
+                ClientId = Guid.NewGuid().ToString(),
+                ClientName = "Test Client"
+            };
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testClient.ToEntity());
+                await session.FlushAsync();
+            }
+
+            Client requestedClient;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
+                requestedClient = await store.FindClientByIdAsync(testClient.ClientId.ToUpperInvariant());
+            }
+
+            requestedClient.Should().BeNull();
+        }
+
+        [Fact]
         public async Task Should_Retrieve_Client_With_Grant_Types()
         {
             var testClient = new Client()

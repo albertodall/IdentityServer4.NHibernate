@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using IdentityServer4.Extensions;
 using IdentityServer4.Models;
@@ -72,7 +71,10 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns>The grant.</returns>
         public async Task<PersistedGrant> GetAsync(string key)
         {
-            var persistedGrant = await _session.GetAsync<Entities.PersistedGrant>(key);
+            var persistedGrant = (await _session.QueryOver<Entities.PersistedGrant>()
+                    .Where(g => g.ID == key)
+                    .ListAsync())
+                .SingleOrDefault(g => g.ID == key);
 
             var model = persistedGrant?.ToModel();
 
@@ -86,9 +88,10 @@ namespace IdentityServer4.NHibernate.Stores
         {
             filter.Validate();
 
-            var persistedGrantsQuery = ApplyPersistentGrantFilter(_session.QueryOver<Entities.PersistedGrant>(), filter);
-
-            var results = await persistedGrantsQuery.ListAsync();
+            var results = (await ApplyPersistentGrantFilter(_session.QueryOver<Entities.PersistedGrant>(), filter)
+                    .ListAsync())
+                .Where(g => MatchesFilter(g, filter))
+                .ToList();
 
             var model = results.Select(x => x.ToModel());
 
@@ -104,10 +107,11 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns>The list of grants.</returns>
         public async Task<IEnumerable<PersistedGrant>> GetAllAsync(string subjectId)
         {
-            var persistedGrantsQuery = _session.QueryOver<Entities.PersistedGrant>()
-                .Where(g => g.SubjectId == subjectId);
-
-            var persistedGrants = await persistedGrantsQuery.ListAsync();
+            var persistedGrants = (await _session.QueryOver<Entities.PersistedGrant>()
+                    .Where(g => g.SubjectId == subjectId)
+                    .ListAsync())
+                .Where(g => g.SubjectId == subjectId)
+                .ToList();
 
             _logger.LogDebug("{persistedGrantCount} persisted grants found for {subjectId}", persistedGrants.Count, subjectId);
 
@@ -122,7 +126,10 @@ namespace IdentityServer4.NHibernate.Stores
         {
             using (var tx = _session.BeginTransaction())
             {
-                var persistentGrantToDelete = await _session.GetAsync<Entities.PersistedGrant>(key);
+                var persistentGrantToDelete = (await _session.QueryOver<Entities.PersistedGrant>()
+                        .Where(g => g.ID == key)
+                        .ListAsync())
+                    .SingleOrDefault(g => g.ID == key);
                 if (persistentGrantToDelete != null)
                 {
                     _logger.LogDebug("removing {persistedGrantKey} persisted grant from database", key);
@@ -151,20 +158,22 @@ namespace IdentityServer4.NHibernate.Stores
         {
             filter.Validate();
 
-            const string deleteHql = "delete from PersistedGrant where 1=1";
             int persistedGrantsCount = 0;
 
             using (var tx = _session.BeginTransaction())
             {
                 try
                 {
-                    persistedGrantsCount =
-                        await ApplyPersistentGrantFilter(_session.QueryOver<Entities.PersistedGrant>(), filter)
-                            .RowCountAsync();
+                    var persistedGrants = (await ApplyPersistentGrantFilter(_session.QueryOver<Entities.PersistedGrant>(), filter)
+                            .ListAsync())
+                        .Where(g => MatchesFilter(g, filter))
+                        .ToList();
+                    persistedGrantsCount = persistedGrants.Count;
 
-                    var filteredDeleteHql = CreateFilteredDeleteHqlStatement(deleteHql, filter);
-                    var query = ApplyPersistedGrantFilter(_session, filteredDeleteHql, filter);
-                    await query.ExecuteUpdateAsync();
+                    foreach (var persistedGrant in persistedGrants)
+                    {
+                        await _session.DeleteAsync(persistedGrant);
+                    }
 
                     await tx.CommitAsync();
 
@@ -206,58 +215,15 @@ namespace IdentityServer4.NHibernate.Stores
             return query;
         }
 
-        private static string CreateFilteredDeleteHqlStatement(string hqlStatement, PersistedGrantFilter filter)
+        /// <summary>
+        /// Compares the grant with the filter case-sensitively, whatever the database collation.
+        /// </summary>
+        private static bool MatchesFilter(Entities.PersistedGrant grant, PersistedGrantFilter filter)
         {
-            var hqlStringBuilder = new StringBuilder(hqlStatement);
-
-            if (!string.IsNullOrWhiteSpace(filter.SubjectId))
-            {
-                hqlStringBuilder.Append(" and SubjectId=:subjectId");
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.SessionId))
-            {
-                hqlStringBuilder.Append(" and SessionId=:sessionId");
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.ClientId))
-            {
-                hqlStringBuilder.Append(" and ClientId=:clientId");
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Type))
-            {
-                hqlStringBuilder.Append(" and Type=:type");
-            }
-
-            return hqlStringBuilder.ToString();
-        }
-
-        private static IQuery ApplyPersistedGrantFilter(ISession session, string hqlStatement, PersistedGrantFilter filter)
-        {
-            var hqlQuery = session.CreateQuery(hqlStatement);
-
-            if (!string.IsNullOrWhiteSpace(filter.SubjectId))
-            {
-                hqlQuery.SetString("subjectId", filter.SubjectId);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.SessionId))
-            {
-                hqlQuery.SetString("sessionId", filter.SessionId);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.ClientId))
-            {
-                hqlQuery.SetString("clientId", filter.ClientId);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Type))
-            {
-                hqlQuery.SetString("type", filter.Type);
-            }
-
-            return hqlQuery;
+            return (string.IsNullOrWhiteSpace(filter.SubjectId) || grant.SubjectId == filter.SubjectId)
+                && (string.IsNullOrWhiteSpace(filter.SessionId) || grant.SessionId == filter.SessionId)
+                && (string.IsNullOrWhiteSpace(filter.ClientId) || grant.ClientId == filter.ClientId)
+                && (string.IsNullOrWhiteSpace(filter.Type) || grant.Type == filter.Type);
         }
     }
 }

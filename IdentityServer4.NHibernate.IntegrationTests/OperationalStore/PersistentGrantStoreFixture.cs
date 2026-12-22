@@ -223,6 +223,56 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
         }
 
+        [Fact]
+        public async Task Should_Not_Get_Or_Remove_Grant_With_Different_Key_Case()
+        {
+            var testGrant = CreateTestGrant();
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testGrant.ToEntity());
+                await session.FlushAsync();
+            }
+
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                (await store.GetAsync(testGrant.Key.ToUpperInvariant())).Should().BeNull();
+                await store.RemoveAsync(testGrant.Key.ToUpperInvariant());
+            }
+
+            using (var session = TestDb.OpenSession())
+            {
+                (await session.GetAsync<Entities.PersistedGrant>(testGrant.Key)).Should().NotBeNull();
+            }
+        }
+
+        [Fact]
+        public async Task Should_Not_Get_Or_Remove_Grants_With_Different_Filter_Case()
+        {
+            var testGrant = CreateTestGrant();
+            var filter = new PersistedGrantFilter { SubjectId = testGrant.SubjectId.ToUpperInvariant() };
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testGrant.ToEntity());
+                await session.FlushAsync();
+            }
+
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                (await store.GetAllAsync(filter)).Should().BeEmpty();
+                (await store.GetAllAsync(filter.SubjectId)).Should().BeEmpty();
+                await store.RemoveAllAsync(filter);
+            }
+
+            using (var session = TestDb.OpenSession())
+            {
+                (await session.GetAsync<Entities.PersistedGrant>(testGrant.Key)).Should().NotBeNull();
+            }
+        }
+
         private static IEnumerable<(PersistedGrantFilter Filter, int ExpectedCount)> FilterTestCases()
         {
             yield return (new PersistedGrantFilter { SubjectId = "sub1" }, 9);

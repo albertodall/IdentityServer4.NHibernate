@@ -430,6 +430,41 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         }
 
         [Fact]
+        public async Task Should_Not_Find_Update_Or_Remove_Codes_With_Different_Case()
+        {
+            var serializer = new PersistentGrantSerializer();
+            var testDeviceCode = $"device_{Guid.NewGuid()}";
+            var testUserCode = $"user_{Guid.NewGuid()}";
+            var data = new DeviceCode
+            {
+                ClientId = "device_flow",
+                CreationTime = DateTime.UtcNow,
+                Lifetime = 300
+            };
+
+            using (var session = TestDb.SessionFactory.OpenSession())
+            {
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
+                await store.StoreDeviceAuthorizationAsync(testDeviceCode, testUserCode, data);
+            }
+
+            using (var session = TestDb.SessionFactory.OpenSession())
+            {
+                var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
+                (await store.FindByDeviceCodeAsync(testDeviceCode.ToUpperInvariant())).Should().BeNull();
+                (await store.FindByUserCodeAsync(testUserCode.ToUpperInvariant())).Should().BeNull();
+                await store.Invoking(s => s.UpdateByUserCodeAsync(testUserCode.ToUpperInvariant(), data))
+                    .Should().ThrowAsync<InvalidOperationException>();
+                await store.RemoveByDeviceCodeAsync(testDeviceCode.ToUpperInvariant());
+            }
+
+            using (var session = TestDb.SessionFactory.OpenSession())
+            {
+                (await session.GetAsync<DeviceFlowCodes>(testUserCode)).Should().NotBeNull();
+            }
+        }
+
+        [Fact]
         public async Task Removing_An_Unexisting_DeviceCode_Does_Not_Throw_Exception()
         {
             var serializer = new PersistentGrantSerializer();

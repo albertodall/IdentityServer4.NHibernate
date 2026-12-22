@@ -41,7 +41,8 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns></returns>
         public async Task<IEnumerable<Models.ApiResource>> FindApiResourcesByNameAsync(IEnumerable<string> apiResourceNames)
         {
-            var byName = Restrictions.On<Entities.ApiResource>(r => r.Name).IsIn(apiResourceNames.ToList());
+            var names = apiResourceNames.ToList();
+            var byName = Restrictions.On<Entities.ApiResource>(r => r.Name).IsIn(names);
 
             var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
                 .Where(byName)
@@ -52,7 +53,9 @@ namespace IdentityServer4.NHibernate.Stores
             IncludeResourceChildCollection<Entities.ApiResource>(api => api.UserClaims, byName);
             IncludeResourceChildCollection<Entities.ApiResource>(api => api.Properties, byName);
 
-            var result = (await resourcesQuery.GetEnumerableAsync()).ToList();
+            var result = (await resourcesQuery.GetEnumerableAsync())
+                .Where(r => names.Contains(r.Name))
+                .ToList();
 
             var models = result.Select(x => x.ToModel()).ToArray();
 
@@ -75,9 +78,10 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns></returns>
         public async Task<IEnumerable<Models.ApiResource>> FindApiResourcesByScopeNameAsync(IEnumerable<string> scopeNames)
         {
+            var names = scopeNames.ToList();
             var resourcesWithScopes = QueryOver.Of<Entities.ApiResource>()
                 .JoinQueryOver<ApiResourceScope>(api => api.Scopes)
-                    .Where(s => s.Scope.IsIn(scopeNames.ToList()))
+                    .Where(s => s.Scope.IsIn(names))
                 .Select(api => api.ID);
 
             var byScope = Subqueries.WhereProperty<Entities.ApiResource>(api => api.ID).In(resourcesWithScopes);
@@ -91,7 +95,8 @@ namespace IdentityServer4.NHibernate.Stores
             IncludeResourceChildCollection<Entities.ApiResource>(api => api.UserClaims, byScope);
             IncludeResourceChildCollection<Entities.ApiResource>(api => api.Properties, byScope);
 
-            var results = await resourcesQuery.GetEnumerableAsync();
+            var results = (await resourcesQuery.GetEnumerableAsync())
+                .Where(api => api.Scopes.Any(s => names.Contains(s.Scope)));
 
             var models = results.Select(x => x.ToModel()).ToArray();
 
@@ -106,7 +111,8 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="scopeNames">Scope name/names.</param>
         public async Task<IEnumerable<Models.IdentityResource>> FindIdentityResourcesByScopeNameAsync(IEnumerable<string> scopeNames)
         {
-            var byName = Restrictions.On<Entities.IdentityResource>(r => r.Name).IsIn(scopeNames.ToList());
+            var names = scopeNames.ToList();
+            var byName = Restrictions.On<Entities.IdentityResource>(r => r.Name).IsIn(names);
 
             var resourcesQuery = _session.QueryOver<Entities.IdentityResource>()
                 .Where(byName)
@@ -115,7 +121,9 @@ namespace IdentityServer4.NHibernate.Stores
                 .Future();
             IncludeResourceChildCollection<Entities.IdentityResource>(ir => ir.Properties, byName);
 
-            var results = (await resourcesQuery.GetEnumerableAsync()).ToList();
+            var results = (await resourcesQuery.GetEnumerableAsync())
+                .Where(r => names.Contains(r.Name))
+                .ToList();
 
             _logger.LogDebug("Found {scopes} identity scopes in database", results.Select(x => x.Name));
 
@@ -128,7 +136,8 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="scopeNames">Scope name/names.</param>
         public async Task<IEnumerable<Models.ApiScope>> FindApiScopesByNameAsync(IEnumerable<string> scopeNames)
         {
-            var byName = Restrictions.On<Entities.ApiScope>(scope => scope.Name).IsIn(scopeNames.ToList());
+            var names = scopeNames.ToList();
+            var byName = Restrictions.On<Entities.ApiScope>(scope => scope.Name).IsIn(names);
 
             var apiScopesQuery = _session.QueryOver<Entities.ApiScope>()
                 .Where(byName)
@@ -137,7 +146,9 @@ namespace IdentityServer4.NHibernate.Stores
                 .Future();
             IncludeResourceChildCollection<Entities.ApiScope>(scope => scope.Properties, byName);
 
-            var results = (await apiScopesQuery.GetEnumerableAsync()).ToList();
+            var results = (await apiScopesQuery.GetEnumerableAsync())
+                .Where(scope => names.Contains(scope.Name))
+                .ToList();
 
             _logger.LogDebug("Found {scopes} scopes in database", results.Select(x => x.Name));
 

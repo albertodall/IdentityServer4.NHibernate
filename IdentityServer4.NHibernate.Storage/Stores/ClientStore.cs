@@ -57,7 +57,7 @@ namespace IdentityServer4.NHibernate.Stores
                 IncludeClientChildCollection(clientId, c => c.IdentityProviderRestrictions);
                 IncludeClientChildCollection(clientId, c => c.Properties);
 
-                client = (await clientQuery.GetEnumerableAsync()).SingleOrDefault();
+                client = (await clientQuery.GetEnumerableAsync()).SingleOrDefault(c => c.ClientId == clientId);
 
                 await tx.CommitAsync();
             }

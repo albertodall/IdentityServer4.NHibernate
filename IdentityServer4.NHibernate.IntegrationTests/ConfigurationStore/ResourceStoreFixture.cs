@@ -397,6 +397,75 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             scopes.Select(s => s.Name).Should().Equal(testApiScope.Name);
         }
 
+        [Fact]
+        public async Task Should_Not_Retrieve_Api_Resources_With_Different_Case()
+        {
+            var testApiResource = CreateTestApiResource(Guid.NewGuid().ToString(), new[] { "user_claim" });
+            var testApiScope = CreateTestApiScopeForResource(Guid.NewGuid().ToString(), new[] { "scope_user_claim" });
+            testApiResource.Scopes.Add(testApiScope.Name);
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testApiResource.ToEntity());
+                await session.SaveAsync(testApiScope.ToEntity());
+                await session.FlushAsync();
+            }
+
+            IList<ApiResource> resourcesByName;
+            IList<ApiResource> resourcesByScopeName;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
+                resourcesByName = (await store.FindApiResourcesByNameAsync(new[] { testApiResource.Name.ToUpperInvariant() })).ToList();
+                resourcesByScopeName = (await store.FindApiResourcesByScopeNameAsync(new[] { testApiScope.Name.ToUpperInvariant() })).ToList();
+            }
+
+            resourcesByName.Should().BeEmpty();
+            resourcesByScopeName.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task Should_Not_Retrieve_Identity_Resources_With_Different_Case()
+        {
+            var testIdentityResource = CreateTestIdentityResource(Guid.NewGuid().ToString());
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testIdentityResource.ToEntity());
+                await session.FlushAsync();
+            }
+
+            IList<IdentityResource> resources;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
+                resources = (await store.FindIdentityResourcesByScopeNameAsync(new[] { testIdentityResource.Name.ToUpperInvariant() })).ToList();
+            }
+
+            resources.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task Should_Not_Retrieve_Api_Scopes_With_Different_Case()
+        {
+            var testApiScope = CreateTestApiScopeForResource(Guid.NewGuid().ToString(), new[] { "scope_user_claim" });
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testApiScope.ToEntity());
+                await session.FlushAsync();
+            }
+
+            IList<ApiScope> scopes;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
+                scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name.ToUpperInvariant() })).ToList();
+            }
+
+            scopes.Should().BeEmpty();
+        }
+
         private static IdentityResource CreateTestIdentityResource(string name)
         {
             return new IdentityResource()

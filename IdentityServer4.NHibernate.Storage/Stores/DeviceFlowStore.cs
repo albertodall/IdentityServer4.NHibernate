@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using IdentityModel;
 using IdentityServer4.Models;
@@ -41,12 +42,11 @@ namespace IdentityServer4.NHibernate.Stores
             DeviceCode model;
             using (var tx = _session.BeginTransaction())
             {
-                var query = _session.QueryOver<DeviceFlowCodes>()
-                    .Where(c => c.DeviceCode == deviceCode);
-
-                var result = await query.SingleOrDefaultAsync();
+                var result = (await _session.QueryOver<DeviceFlowCodes>()
+                        .Where(c => c.DeviceCode == deviceCode)
+                        .ListAsync())
+                    .SingleOrDefault(c => c.DeviceCode == deviceCode);
                 model = ToModel(result?.Data);
-
                 await tx.CommitAsync();
             }
 
@@ -64,7 +64,10 @@ namespace IdentityServer4.NHibernate.Stores
             DeviceCode model;
             using (var tx = _session.BeginTransaction())
             {
-                var result = await _session.GetAsync<DeviceFlowCodes>(userCode);
+                var result = (await _session.QueryOver<DeviceFlowCodes>()
+                        .Where(c => c.ID == userCode)
+                        .ListAsync())
+                    .SingleOrDefault(c => c.ID == userCode);
                 model = ToModel(result?.Data);
                 await tx.CommitAsync();
             }
@@ -82,9 +85,10 @@ namespace IdentityServer4.NHibernate.Stores
         {
             using (var tx = _session.BeginTransaction())
             {
-                var deviceFlowCodes = await _session.QueryOver<DeviceFlowCodes>()
-                    .Where(c => c.DeviceCode == deviceCode)
-                    .SingleOrDefaultAsync();
+                var deviceFlowCodes = (await _session.QueryOver<DeviceFlowCodes>()
+                        .Where(c => c.DeviceCode == deviceCode)
+                        .ListAsync())
+                    .SingleOrDefault(c => c.DeviceCode == deviceCode);
 
                 if (deviceFlowCodes != null)
                 {
@@ -131,7 +135,10 @@ namespace IdentityServer4.NHibernate.Stores
         {
             using (var tx = _session.BeginTransaction())
             {
-                var deviceCodeToUpdate = _session.Get<DeviceFlowCodes>(userCode);
+                var deviceCodeToUpdate = (await _session.QueryOver<DeviceFlowCodes>()
+                        .Where(c => c.ID == userCode)
+                        .ListAsync())
+                    .SingleOrDefault(c => c.ID == userCode);
                 if (deviceCodeToUpdate == null)
                 {
                     _logger.LogError("{userCode} not found in database", userCode);
