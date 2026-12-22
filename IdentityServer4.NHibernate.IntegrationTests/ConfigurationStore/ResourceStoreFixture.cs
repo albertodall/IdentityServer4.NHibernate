@@ -33,7 +33,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<ApiResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByScopeNameAsync(new[] { testApiScope1.Name })).ToList();
@@ -73,7 +73,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<ApiResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByScopeNameAsync(new[] { testScope1, testScope2 })).ToList();
@@ -110,7 +110,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<ApiResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.FindApiResourcesByScopeNameAsync(new[] { testScope1, testScope2, testScope3 });
@@ -131,7 +131,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<ApiResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.FindApiResourcesByScopeNameAsync(new[] {"non_existing_scope"});
@@ -155,7 +155,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             ApiResource resource;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resource = (await store.FindApiResourcesByNameAsync(new[] { testApiResource.Name })).SingleOrDefault();
@@ -182,7 +182,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<ApiResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindApiResourcesByNameAsync(new[] { testApiResource1.Name })).ToList();
@@ -196,7 +196,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         public async Task Should_Not_Retrieve_Non_Existing_Api_Resource()
         {
             ApiResource resource;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resource = (await store.FindApiResourcesByNameAsync(new [] { "non_existing_api_resource" })).SingleOrDefault();
@@ -243,7 +243,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Resources resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.GetAllResourcesAsync();
@@ -287,7 +287,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Resources resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = await store.GetAllResourcesAsync();
@@ -314,7 +314,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<IdentityResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindIdentityResourcesByScopeNameAsync(new[] { testIdentityResourceName })).ToList();
@@ -340,7 +340,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IEnumerable<IdentityResource> resources;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 resources = (await store.FindIdentityResourcesByScopeNameAsync(new[] { testIdentityResource1.Name }))
@@ -363,7 +363,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IList<ApiScope> scopes;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();
@@ -388,7 +388,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             IList<ApiScope> scopes;
-            using (var session = TestDb.OpenStatelessSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
                 scopes = (await store.FindApiScopesByNameAsync(new[] { testApiScope.Name })).ToList();

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using IdentityServer4.NHibernate.Entities;
 using IdentityServer4.NHibernate.Extensions;
@@ -44,28 +46,18 @@ namespace IdentityServer4.NHibernate.Stores
                 var clientQuery = _session.QueryOver<Client>()
                     .Where(c => c.ClientId == clientId)
                     .Fetch(SelectMode.Fetch, c => c.AllowedGrantTypes)
-                    .Fetch(SelectMode.Fetch, c => c.ClientSecrets)
-                    .Fetch(SelectMode.Fetch, c => c.AllowedScopes)
-                    .Fetch(SelectMode.Fetch, c => c.Claims)
                     .TransformUsing(Transformers.DistinctRootEntity)
-                    .FutureValue<Client>();
+                    .Future();
+                IncludeClientChildCollection(clientId, c => c.ClientSecrets);
+                IncludeClientChildCollection(clientId, c => c.AllowedScopes);
+                IncludeClientChildCollection(clientId, c => c.Claims);
+                IncludeClientChildCollection(clientId, c => c.RedirectUris);
+                IncludeClientChildCollection(clientId, c => c.PostLogoutRedirectUris);
+                IncludeClientChildCollection(clientId, c => c.AllowedCorsOrigins);
+                IncludeClientChildCollection(clientId, c => c.IdentityProviderRestrictions);
+                IncludeClientChildCollection(clientId, c => c.Properties);
 
-                _session.QueryOver<Client>()
-                    .Where(c => c.ClientId == clientId)
-                    .Fetch(SelectMode.Fetch, c => c.RedirectUris)
-                    .Fetch(SelectMode.Fetch, c => c.PostLogoutRedirectUris)
-                    .Fetch(SelectMode.Fetch, c => c.AllowedCorsOrigins)
-                    .TransformUsing(Transformers.DistinctRootEntity)
-                    .FutureValue<Client>();
-
-                _session.QueryOver<Client>()
-                    .Where(c => c.ClientId == clientId)
-                    .Fetch(SelectMode.Fetch, c => c.IdentityProviderRestrictions)
-                    .Fetch(SelectMode.Fetch, c => c.Properties)
-                    .TransformUsing(Transformers.DistinctRootEntity)
-                    .FutureValue<Client>();
-
-                client = await clientQuery.GetValueAsync();
+                client = (await clientQuery.GetEnumerableAsync()).SingleOrDefault();
 
                 await tx.CommitAsync();
             }
@@ -75,6 +67,18 @@ namespace IdentityServer4.NHibernate.Stores
             _logger.LogDebug("{clientId} found in database: {clientIdFound}", clientId, clientModel != null);
 
             return clientModel;
+        }
+
+        /// <summary>
+        /// Queues a query that adds one collection to the client loaded by the first query, so collections don't multiply each other's rows.
+        /// </summary>
+        private void IncludeClientChildCollection(string clientId, Expression<Func<Client, object>> collection)
+        {
+            _session.QueryOver<Client>()
+                .Where(c => c.ClientId == clientId)
+                .Fetch(SelectMode.ChildFetch, entity => entity)
+                .Fetch(SelectMode.Fetch, collection)
+                .Future();
         }
     }
 }

@@ -35,7 +35,6 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
                     fk.NotNullable(true);
                     fk.ForeignKey("FK_IdentityClaims_IdentityResource");
                 });
-                map.Fetch(CollectionFetchMode.Join);
                 map.Cascade(Cascade.All.Include(Cascade.DeleteOrphans));
             },
                 r => r.OneToMany(m => m.Class(typeof(IdentityResourceClaim)))
@@ -49,7 +48,6 @@ namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
                     fk.NotNullable(true);
                     fk.ForeignKey("FK_IdentityResourceProperties_IdentityResource");
                 });
-                map.Fetch(CollectionFetchMode.Join);
                 map.Cascade(Cascade.All.Include(Cascade.DeleteOrphans));
             },
                 r => r.OneToMany(m => m.Class(typeof(IdentityResourceProperty)))

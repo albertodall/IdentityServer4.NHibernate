@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using IdentityServer4.Models;
 using IdentityServer4.NHibernate.Entities;
@@ -19,7 +20,7 @@ namespace IdentityServer4.NHibernate.Stores
     /// <seealso cref="IdentityServer4.Stores.IResourceStore" />
     public class ResourceStore : IResourceStore
     {
-        private readonly IStatelessSession _session;
+        private readonly ISession _session;
         private readonly ILogger<ResourceStore> _logger;
 
         /// <summary>
@@ -27,7 +28,7 @@ namespace IdentityServer4.NHibernate.Stores
         /// </summary>
         /// <param name="session">The NHibernate session used to retrieve the data.</param>
         /// <param name="logger">The logger.</param>
-        public ResourceStore(IStatelessSession session, ILogger<ResourceStore> logger)
+        public ResourceStore(ISession session, ILogger<ResourceStore> logger)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _logger = logger;
@@ -40,15 +41,18 @@ namespace IdentityServer4.NHibernate.Stores
         /// <returns></returns>
         public async Task<IEnumerable<Models.ApiResource>> FindApiResourcesByNameAsync(IEnumerable<string> apiResourceNames)
         {
-            var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
-                .Fetch(SelectMode.Fetch, api => api.Secrets)
-                .Fetch(SelectMode.Fetch, api => api.Scopes)
-                .Fetch(SelectMode.Fetch, api => api.UserClaims)
-                .Fetch(SelectMode.Fetch, api => api.Properties)
-                .Where(r => r.Name.IsIn(apiResourceNames.ToList()))
-                .TransformUsing(Transformers.DistinctRootEntity);
+            var byName = Restrictions.On<Entities.ApiResource>(r => r.Name).IsIn(apiResourceNames.ToList());
 
-            var result = await resourcesQuery.ListAsync();
+            var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
+                .Where(byName)
+                .Fetch(SelectMode.Fetch, api => api.Secrets)
+                .TransformUsing(Transformers.DistinctRootEntity)
+                .Future();
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.Scopes, byName);
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.UserClaims, byName);
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.Properties, byName);
+
+            var result = (await resourcesQuery.GetEnumerableAsync()).ToList();
 
             var models = result.Select(x => x.ToModel()).ToArray();
 
@@ -76,15 +80,18 @@ namespace IdentityServer4.NHibernate.Stores
                     .Where(s => s.Scope.IsIn(scopeNames.ToList()))
                 .Select(api => api.ID);
 
-            var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
-                .WithSubquery.WhereProperty(api => api.ID).In(resourcesWithScopes)
-                .Fetch(SelectMode.Fetch, api => api.Secrets)
-                .Fetch(SelectMode.Fetch, api => api.Scopes)
-                .Fetch(SelectMode.Fetch, api => api.UserClaims)
-                .Fetch(SelectMode.Fetch, api => api.Properties)
-                .TransformUsing(Transformers.DistinctRootEntity);
+            var byScope = Subqueries.WhereProperty<Entities.ApiResource>(api => api.ID).In(resourcesWithScopes);
 
-            var results = await resourcesQuery.ListAsync();
+            var resourcesQuery = _session.QueryOver<Entities.ApiResource>()
+                .Where(byScope)
+                .Fetch(SelectMode.Fetch, api => api.Secrets)
+                .TransformUsing(Transformers.DistinctRootEntity)
+                .Future();
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.Scopes, byScope);
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.UserClaims, byScope);
+            IncludeResourceChildCollection<Entities.ApiResource>(api => api.Properties, byScope);
+
+            var results = await resourcesQuery.GetEnumerableAsync();
 
             var models = results.Select(x => x.ToModel()).ToArray();
 
@@ -99,13 +106,16 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="scopeNames">Scope name/names.</param>
         public async Task<IEnumerable<Models.IdentityResource>> FindIdentityResourcesByScopeNameAsync(IEnumerable<string> scopeNames)
         {
-            var resourcesQuery = _session.QueryOver<Entities.IdentityResource>()
-                .Fetch(SelectMode.Fetch, ir => ir.UserClaims)
-                .Fetch(SelectMode.Fetch, ir => ir.Properties)
-                .Where(r => r.Name.IsIn(scopeNames.ToList()))
-                .TransformUsing(Transformers.DistinctRootEntity);
+            var byName = Restrictions.On<Entities.IdentityResource>(r => r.Name).IsIn(scopeNames.ToList());
 
-            var results = await resourcesQuery.ListAsync();
+            var resourcesQuery = _session.QueryOver<Entities.IdentityResource>()
+                .Where(byName)
+                .Fetch(SelectMode.Fetch, ir => ir.UserClaims)
+                .TransformUsing(Transformers.DistinctRootEntity)
+                .Future();
+            IncludeResourceChildCollection<Entities.IdentityResource>(ir => ir.Properties, byName);
+
+            var results = (await resourcesQuery.GetEnumerableAsync()).ToList();
 
             _logger.LogDebug("Found {scopes} identity scopes in database", results.Select(x => x.Name));
 
@@ -118,13 +128,16 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="scopeNames">Scope name/names.</param>
         public async Task<IEnumerable<Models.ApiScope>> FindApiScopesByNameAsync(IEnumerable<string> scopeNames)
         {
-            var apiScopesQuery = _session.QueryOver<Entities.ApiScope>()
-                .Fetch(SelectMode.Fetch, scope => scope.UserClaims)
-                .Fetch(SelectMode.Fetch, scope => scope.Properties)
-                .Where(scope => scope.Name.IsIn(scopeNames.ToList()))
-                .TransformUsing(Transformers.DistinctRootEntity);
+            var byName = Restrictions.On<Entities.ApiScope>(scope => scope.Name).IsIn(scopeNames.ToList());
 
-            var results = await apiScopesQuery.ListAsync();
+            var apiScopesQuery = _session.QueryOver<Entities.ApiScope>()
+                .Where(byName)
+                .Fetch(SelectMode.Fetch, scope => scope.UserClaims)
+                .TransformUsing(Transformers.DistinctRootEntity)
+                .Future();
+            IncludeResourceChildCollection<Entities.ApiScope>(scope => scope.Properties, byName);
+
+            var results = (await apiScopesQuery.GetEnumerableAsync()).ToList();
 
             _logger.LogDebug("Found {scopes} scopes in database", results.Select(x => x.Name));
 
@@ -141,23 +154,23 @@ namespace IdentityServer4.NHibernate.Stores
             {
                 var identityResources = _session.QueryOver<Entities.IdentityResource>()
                     .Fetch(SelectMode.Fetch, ir => ir.UserClaims)
-                    .Fetch(SelectMode.Fetch, ir => ir.Properties)
                     .TransformUsing(Transformers.DistinctRootEntity)
                     .Future();
+                IncludeResourceChildCollection<Entities.IdentityResource>(ir => ir.Properties);
 
                 var apiResources = _session.QueryOver<Entities.ApiResource>()
                     .Fetch(SelectMode.Fetch, ar => ar.Secrets)
-                    .Fetch(SelectMode.Fetch, ar => ar.Scopes)
-                    .Fetch(SelectMode.Fetch, ar => ar.UserClaims)
-                    .Fetch(SelectMode.Fetch, ar => ar.Properties)
                     .TransformUsing(Transformers.DistinctRootEntity)
                     .Future();
+                IncludeResourceChildCollection<Entities.ApiResource>(ar => ar.Scopes);
+                IncludeResourceChildCollection<Entities.ApiResource>(ar => ar.UserClaims);
+                IncludeResourceChildCollection<Entities.ApiResource>(ar => ar.Properties);
 
                 var apiScopes = _session.QueryOver<Entities.ApiScope>()
                     .Fetch(SelectMode.Fetch, scope => scope.UserClaims)
-                    .Fetch(SelectMode.Fetch, scope => scope.Properties)
                     .TransformUsing(Transformers.DistinctRootEntity)
                     .Future();
+                IncludeResourceChildCollection<Entities.ApiScope>(scope => scope.Properties);
 
                 result = new Resources(
                     (await identityResources.GetEnumerableAsync())
@@ -180,6 +193,24 @@ namespace IdentityServer4.NHibernate.Stores
                 result.ApiResources.Select(r => r.Name));
 
             return result;
+        }
+
+        /// <summary>
+        /// Queues a query that adds one collection to the entities loaded by the first query, so collections don't multiply each other's rows.
+        /// </summary>
+        private void IncludeResourceChildCollection<T>(Expression<Func<T, object>> collection, ICriterion filter = null)
+            where T : class
+        {
+            var query = _session.QueryOver<T>();
+            if (filter != null)
+            {
+                query.Where(filter);
+            }
+
+            query
+                .Fetch(SelectMode.ChildFetch, entity => entity)
+                .Fetch(SelectMode.Fetch, collection)
+                .Future();
         }
     }
 }
