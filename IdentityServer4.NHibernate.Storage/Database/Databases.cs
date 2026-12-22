@@ -13,27 +13,9 @@ namespace IdentityServer4.NHibernate.Database
     public static class Databases
     {
         /// <summary>
-        /// Database configuration for SQL Server 2008 as backing storage.
+        /// Database configuration for SQL Server 2012 or later as backing storage.
         /// </summary>
-        public static Configuration SqlServer2008()
-        {
-            var cfg = new Configuration();
-            cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());
-            cfg.DataBaseIntegration(db =>
-            {
-                db.Dialect<MsSql2008Dialect>();
-                db.Driver<MicrosoftDataSqlClientDriver>();
-                db.BatchSize = 100;
-                db.PrepareCommands = true;
-            });
-
-            return cfg;
-        }
-
-        /// <summary>
-        /// Database configuration for SQL Server 2012+ as backing storage.
-        /// </summary>
-        public static Configuration SqlServer2012()
+        public static Configuration SqlServer()
         {
             var cfg = new Configuration();
             cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());

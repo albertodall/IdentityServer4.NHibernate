@@ -10,9 +10,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
     /// </summary>
     internal static class TestDatabaseBuilder
     {
-        internal static SQLServerTestDatabase SQLServer2012TestDatabase(string connectionString, string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
+        internal static SQLServerTestDatabase SQLServerTestDatabase(string connectionString, string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
         {
-            var dbConfig = Databases.SqlServer2012()
+            var dbConfig = Databases.SqlServer()
                 .UsingConnectionString($"{connectionString};Initial Catalog={databaseName}")
                 .EnableSqlStatementsLogging()
                 .AddConfigurationStoreMappings(configurationStoreOptions)

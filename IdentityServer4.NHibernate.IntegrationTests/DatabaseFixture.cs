@@ -37,7 +37,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests
         private const string ConnectionString = "Data Source=localhost; User Id=sa; Password=Passw0rd1!; TrustServerCertificate=True";
 
         protected override TestDatabase CreateDatabase(string databaseName) =>
-            TestDatabaseBuilder.SQLServer2012TestDatabase(ConnectionString, databaseName, ConfigurationStoreOptions, OperationalStoreOptions);
+            TestDatabaseBuilder.SQLServerTestDatabase(ConnectionString, databaseName, ConfigurationStoreOptions, OperationalStoreOptions);
     }
 
     /// <summary>
