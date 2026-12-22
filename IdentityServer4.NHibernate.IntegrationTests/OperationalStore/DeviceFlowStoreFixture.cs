@@ -7,7 +7,6 @@ using FluentAssertions;
 using IdentityModel;
 using IdentityServer4.Models;
 using IdentityServer4.NHibernate.Entities;
-using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
 using IdentityServer4.Stores.Serialization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -25,7 +24,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         [Fact]
         public async Task Should_Store_DeviceCode_And_UserCode_When_Authorization_Successful()
         {
-
             var deviceCode = Guid.NewGuid().ToString();
             var userCode = Guid.NewGuid().ToString();
             var data = new DeviceCode
@@ -51,8 +49,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 foundDeviceFlowCodes?.DeviceCode.Should().Be(deviceCode);
                 foundDeviceFlowCodes?.ID.Should().Be(userCode);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -88,8 +84,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 deserializedData.ClientId.Should().Be(data.ClientId);
                 deserializedData.Lifetime.Should().Be(data.Lifetime);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -138,8 +132,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
                 await act.Should().ThrowAsync<HibernateException>();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -162,38 +154,31 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 )
             };
 
-            try
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
-                using (var session = TestDb.SessionFactory.OpenSession())
+                using (var tx = session.BeginTransaction())
                 {
-                    using (var tx = session.BeginTransaction())
+                    await session.SaveAsync(new DeviceFlowCodes()
                     {
-                        await session.SaveAsync(new DeviceFlowCodes()
-                        {
-                            DeviceCode = existingDeviceCode,
-                            ID = $"user_{Guid.NewGuid()}",
-                            ClientId = deviceCodeData.ClientId,
-                            SubjectId = deviceCodeData.Subject.FindFirst(JwtClaimTypes.Subject).Value,
-                            CreationTime = deviceCodeData.CreationTime,
-                            Expiration = deviceCodeData.CreationTime.AddSeconds(deviceCodeData.Lifetime),
-                            Data = serializer.Serialize(deviceCodeData)
-                        });
-                        await tx.CommitAsync();
-                    }
-                }
-
-                using (var session = TestDb.SessionFactory.OpenSession())
-                {
-                    var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
-
-                    Func<Task> act = async () => await store.StoreDeviceAuthorizationAsync(existingDeviceCode, $"user_{Guid.NewGuid()}", deviceCodeData);
-
-                    await act.Should().ThrowAsync<HibernateException>();
+                        DeviceCode = existingDeviceCode,
+                        ID = $"user_{Guid.NewGuid()}",
+                        ClientId = deviceCodeData.ClientId,
+                        SubjectId = deviceCodeData.Subject.FindFirst(JwtClaimTypes.Subject).Value,
+                        CreationTime = deviceCodeData.CreationTime,
+                        Expiration = deviceCodeData.CreationTime.AddSeconds(deviceCodeData.Lifetime),
+                        Data = serializer.Serialize(deviceCodeData)
+                    });
+                    await tx.CommitAsync();
                 }
             }
-            finally
+
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
-                await CleanupTestDataAsync(TestDb);
+                var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
+
+                Func<Task> act = async () => await store.StoreDeviceAuthorizationAsync(existingDeviceCode, $"user_{Guid.NewGuid()}", deviceCodeData);
+
+                await act.Should().ThrowAsync<HibernateException>();
             }
         }
 
@@ -247,22 +232,17 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             code.Should().BeEquivalentTo(expectedDeviceCodeData, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             code.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
         public async Task Should_Return_Null_If_UserCode_Does_Not_Exist()
         {
-
             using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 var code = await store.FindByUserCodeAsync($"user_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -315,8 +295,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             code.Should().BeEquivalentTo(expectedDeviceCodeData, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             code.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -328,8 +306,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 var code = await store.FindByDeviceCodeAsync($"device_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -405,8 +381,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             var parsedCode = serializer.Deserialize<DeviceCode>(updatedCodes.Data);
             parsedCode.Should().BeEquivalentTo(authorizedDeviceCode, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             parsedCode.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -453,8 +427,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             {
                 (await session.GetAsync<DeviceFlowCodes>(testUserCode)).Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -470,13 +442,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
                 await act.Should().NotThrowAsync();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

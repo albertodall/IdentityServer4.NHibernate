@@ -40,8 +40,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             requestedClient.Should().NotBeNull();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -55,8 +53,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             requestedClient.Should().BeNull();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -90,8 +86,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedGrantTypes.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -125,8 +119,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.ClientSecrets.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -160,8 +152,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.RedirectUris.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -195,8 +185,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.PostLogoutRedirectUris.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -230,8 +218,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedScopes.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -265,8 +251,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.IdentityProviderRestrictions.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -300,8 +284,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.Claims.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -334,8 +316,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedCorsOrigins.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -368,8 +348,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
             requestedClient.Properties.Count.Should().Be(3);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -393,8 +371,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             var requestedClient = await SaveAndRetrieveClientAsync(TestDb, testClient);
 
             requestedClient.Should().BeEquivalentTo(testClient);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -443,8 +419,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 (await Task.WhenAny(findClient, Task.Delay(TimeSpan.FromSeconds(5)))).Should().BeSameAs(findClient);
                 (await findClient).Should().BeEquivalentTo(testClient);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         private static async Task<Client> SaveAndRetrieveClientAsync(TestDatabase testDb, Client testClient)
@@ -462,9 +436,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

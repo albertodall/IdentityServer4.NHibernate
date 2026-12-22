@@ -51,8 +51,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             var result = await service.IsOriginAllowedAsync(testCorsOrigin);
 
             result.Should().BeTrue();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -77,8 +75,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             var result = await service.IsOriginAllowedAsync("https://not.allowed.site.it");
 
             result.Should().BeFalse();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         private static HttpContextAccessor CreateHttpContextAccessor(TestDatabase testDb)
@@ -96,9 +92,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             return ctxAccessor;
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

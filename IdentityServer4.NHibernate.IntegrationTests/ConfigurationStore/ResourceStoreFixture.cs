@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using IdentityModel;
 using IdentityServer4.Models;
 using IdentityServer4.NHibernate.Extensions;
-using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
 using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
@@ -44,8 +43,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             resources.First().Name.Should().Be("test_api_resource1");
             resources.First().Scopes.Count.Should().Be(1);
             resources.First().Scopes.First().Should().Be("test_api_scope1");
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -84,8 +81,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             resources.Count().Should().Be(1);
             resources.First().Scopes.Count.Should().Be(2);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -122,8 +117,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             resources.ToList().Count.Should().Be(2);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -145,8 +138,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             resources.ToList().Should().BeEmpty();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -175,8 +166,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             resource?.ApiSecrets.Should().NotBeEmpty();
             resource?.Scopes.Should().NotBeEmpty();
             resource?.Scopes.Count.Should().Be(1);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -201,8 +190,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             resources.Count().Should().Be(1);
             resources.First().Name.Should().Be("test_api_resource5");
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -278,8 +265,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             resources.ApiScopes.Any(s => s.Name == visibleApiScope.Name).Should().BeTrue();
             resources.ApiScopes.Any(s => s.Name == hiddenApiScope.Name).Should().BeTrue();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -314,8 +299,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             resources.ApiResources.Should().NotBeEmpty();
             resources.ApiResources.Count.Should().Be(1);
             resources.ApiResources.First().Scopes.Count.Should().Be(2);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -341,8 +324,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             resources.Count().Should().Be(1);
             resources.First().Name.Should().Be(testIdentityResourceName);
             resources.First().UserClaims.Count.Should().Be(2);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -368,8 +349,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             resources.Should().NotBeEmpty();
             resources.Count().Should().Be(1);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -393,8 +372,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             scopes.Should().ContainSingle();
             scopes.Single().Name.Should().Be(testApiScope.Name);
             scopes.Single().UserClaims.Should().BeEquivalentTo(testApiScope.UserClaims);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -418,8 +395,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             scopes.Select(s => s.Name).Should().Equal(testApiScope.Name);
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         private static IdentityResource CreateTestIdentityResource(string name)
@@ -459,9 +434,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             };
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

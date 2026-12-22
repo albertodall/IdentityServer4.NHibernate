@@ -45,8 +45,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.GetAsync<PersistedGrant>(expiredGrant.Key)).Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -74,8 +72,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.GetAsync<PersistedGrant>(validGrant.Key)).Should().NotBeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -104,8 +100,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.GetAsync<DeviceFlowCodes>(expiredDeviceCode.DeviceCode)).Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -134,8 +128,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.GetAsync<DeviceFlowCodes>(validDeviceCode.ID)).Should().NotBeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -168,8 +160,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.QueryOver<PersistedGrant>().RowCountAsync()).Should().Be(0);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -211,8 +201,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.QueryOver<PersistedGrant>().RowCountAsync()).Should().Be(1);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -246,8 +234,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.QueryOver<DeviceFlowCodes>().RowCountAsync()).Should().Be(0);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -291,8 +277,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 (await session.QueryOver<DeviceFlowCodes>().RowCountAsync()).Should().Be(1);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         private static TokenCleanupService CreateTokenCleanupServiceSut(TestDatabase testDb, OperationalStoreOptions options)
@@ -315,9 +299,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             return services.BuildServiceProvider().GetRequiredService<TokenCleanupService>();
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

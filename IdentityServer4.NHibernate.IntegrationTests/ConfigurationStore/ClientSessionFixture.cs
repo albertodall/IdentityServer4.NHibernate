@@ -20,23 +20,16 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         {
             var clientId = Guid.NewGuid().ToString();
 
-            try
+            await SaveClientAsync(TestDb, clientId);
+
+            await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Add(new ClientScope { Scope = "test" }));
+
+            await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Remove(client.AllowedScopes.First()));
+
+            using (var session = TestDb.OpenSession())
             {
-                await SaveClientAsync(TestDb, clientId);
-
-                await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Add(new ClientScope { Scope = "test" }));
-
-                await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Remove(client.AllowedScopes.First()));
-
-                using (var session = TestDb.OpenSession())
-                {
-                    var client = await FindClientAsync(session, clientId);
-                    client.AllowedScopes.Should().BeEmpty();
-                }
-            }
-            finally
-            {
-                await CleanupTestDataAsync(TestDb);
+                var client = await FindClientAsync(session, clientId);
+                client.AllowedScopes.Should().BeEmpty();
             }
         }
 
@@ -45,23 +38,16 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         {
             var clientId = Guid.NewGuid().ToString();
 
-            try
+            await SaveClientAsync(TestDb, clientId);
+
+            await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Add(new ClientRedirectUri { RedirectUri = "https://redirect-uri-1" }));
+
+            await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Remove(client.RedirectUris.First()));
+
+            using (var session = TestDb.OpenSession())
             {
-                await SaveClientAsync(TestDb, clientId);
-
-                await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Add(new ClientRedirectUri { RedirectUri = "https://redirect-uri-1" }));
-
-                await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Remove(client.RedirectUris.First()));
-
-                using (var session = TestDb.OpenSession())
-                {
-                    var client = await FindClientAsync(session, clientId);
-                    client.RedirectUris.Should().BeEmpty();
-                }
-            }
-            finally
-            {
-                await CleanupTestDataAsync(TestDb);
+                var client = await FindClientAsync(session, clientId);
+                client.RedirectUris.Should().BeEmpty();
             }
         }
 
@@ -96,9 +82,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 .SingleOrDefaultAsync();
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {

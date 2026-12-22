@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using IdentityServer4.NHibernate.Extensions;
-using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 using IdentityServer4.NHibernate.Stores;
 using IdentityServer4.Models;
 using FluentAssertions;
@@ -34,8 +33,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             {
                 (await session.GetAsync<Entities.PersistedGrant>(testGrant.Key)).Should().NotBeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -64,8 +61,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 Assert.NotNull(newExpirationDate);
                 foundGrant.Expiration.Value.Should().Be(newExpirationDate.Value);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -84,8 +79,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 (await store.GetAsync(testGrant.Key)).Should().BeEquivalentTo(testGrant);
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -107,8 +100,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
 
             foundGrants.Should().NotBeEmpty();
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -133,8 +124,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -165,8 +154,6 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
@@ -198,59 +185,41 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
-
-            await CleanupTestDataAsync(TestDb);
         }
 
         [Fact]
         public async Task Should_Filter_Grants_When_Retrieving_All()
         {
+            await PopulateFilterTestGrantsAsync();
 
-            try
+            foreach (var (filter, expectedCount) in FilterTestCases())
             {
-                await PopulateFilterTestGrantsAsync(TestDb);
-
-                foreach (var (filter, expectedCount) in FilterTestCases())
+                using (var session = TestDb.OpenSession())
                 {
-                    using (var session = TestDb.OpenSession())
-                    {
-                        var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
-                        (await store.GetAllAsync(filter)).Should().HaveCount(expectedCount, DescribeFilter(filter));
-                    }
+                    var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                    (await store.GetAllAsync(filter)).Should().HaveCount(expectedCount, DescribeFilter(filter));
                 }
-            }
-            finally
-            {
-                await CleanupTestDataAsync(TestDb);
             }
         }
 
         [Fact]
         public async Task Should_Filter_Grants_When_Removing_All()
         {
-
-            try
+            foreach (var (filter, expectedRemoved) in FilterTestCases())
             {
-                foreach (var (filter, expectedRemoved) in FilterTestCases())
+                var totalCount = await PopulateFilterTestGrantsAsync();
+
+                using (var session = TestDb.OpenSession())
                 {
-                    var totalCount = await PopulateFilterTestGrantsAsync(TestDb);
-
-                    using (var session = TestDb.OpenSession())
-                    {
-                        var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
-                        await store.RemoveAllAsync(filter);
-                    }
-
-                    using (var session = TestDb.OpenSession())
-                    {
-                        (await session.QueryOver<Entities.PersistedGrant>().RowCountAsync())
-                            .Should().Be(totalCount - expectedRemoved, DescribeFilter(filter));
-                    }
+                    var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                    await store.RemoveAllAsync(filter);
                 }
-            }
-            finally
-            {
-                await CleanupTestDataAsync(TestDb);
+
+                using (var session = TestDb.OpenSession())
+                {
+                    (await session.QueryOver<Entities.PersistedGrant>().RowCountAsync())
+                        .Should().Be(totalCount - expectedRemoved, DescribeFilter(filter));
+                }
             }
         }
 
@@ -273,9 +242,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             return $"filter SubjectId={filter.SubjectId}, ClientId={filter.ClientId}, SessionId={filter.SessionId}, Type={filter.Type}";
         }
 
-        private static async Task<int> PopulateFilterTestGrantsAsync(TestDatabase testDb)
+        private async Task<int> PopulateFilterTestGrantsAsync()
         {
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync();
 
             var grants = new[]
             {
@@ -291,7 +260,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 CreateFilterTestGrant(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), "authorization_code")
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -331,9 +300,9 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             };
         }
 
-        private static async Task CleanupTestDataAsync(TestDatabase db)
+        protected override async Task CleanupTestDataAsync()
         {
-            using (var session = db.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
