@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -32,7 +33,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
 
         public CorsPolicyServiceFixture(DatabaseFixture fixture)
         {
-            var testDatabases = TestDatabases.SelectMany(t => t.Select(db => (TestDatabase)db)).ToList();
+            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
             fixture.TestDatabases = testDatabases;
         }
 

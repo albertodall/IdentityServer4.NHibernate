@@ -9,7 +9,6 @@
     <PackageVersion Include="IdentityServer4" Version="4.1.2" />
     <PackageVersion Include="IdentityServer4.Storage" Version="4.1.2" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="3.1.8" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.1.0" />
     <PackageVersion Include="Microsoft.SqlServer.SqlManagementObjects" Version="181.48.0" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="MySql.Data" Version="26.10.0" />
@@ -17,8 +16,7 @@
     <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="System.Data.SqlClient" Version="4.9.1" />
     <PackageVersion Include="System.Data.SQLite.Core" Version="1.0.119" />
-    <PackageVersion Include="xunit" Version="2.4.1" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="2.4.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
 </Project>

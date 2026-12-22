@@ -32,7 +32,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
         public PersistentGrantStoreFixture(DatabaseFixture fixture)
         {
-            var testDatabases = TestDatabases.SelectMany(t => t.Select(db => (TestDatabase)db)).ToList();
+            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
             fixture.TestDatabases = testDatabases;
         }
 
