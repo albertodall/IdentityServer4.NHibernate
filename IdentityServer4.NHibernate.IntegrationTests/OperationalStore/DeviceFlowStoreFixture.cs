@@ -116,7 +116,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
         [Theory]
         [MemberData(nameof(TestDatabases))]
-        public async Task Should_Throw_Exception_If_DeviceCode_Already_Exists(TestDatabase testDb)
+        public async Task Should_Throw_Exception_If_UserCode_Already_Exists(TestDatabase testDb)
         {
             var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
             var serializer = new PersistentGrantSerializer();
@@ -164,6 +164,63 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
 
             await CleanupTestDataAsync(testDb);
+        }
+
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Throw_Exception_If_DeviceCode_Already_Exists(TestDatabase testDb)
+        {
+            var loggerMock = new Mock<ILogger<DeviceFlowStore>>();
+            var serializer = new PersistentGrantSerializer();
+
+            var existingDeviceCode = $"device_{Guid.NewGuid()}";
+            var deviceCodeData = new DeviceCode()
+            {
+                ClientId = "device_flow",
+                RequestedScopes = new[] { "openid", "api1" },
+                CreationTime = new DateTime(2018, 12, 07, 8, 00, 00),
+                Lifetime = 300,
+                IsOpenId = true,
+                Subject = new ClaimsPrincipal(
+                    new ClaimsIdentity(
+                        new List<Claim> { new Claim(JwtClaimTypes.Subject, $"sub_{Guid.NewGuid()}") }
+                    )
+                )
+            };
+
+            try
+            {
+                using (var session = testDb.SessionFactory.OpenSession())
+                {
+                    using (var tx = session.BeginTransaction())
+                    {
+                        await session.SaveAsync(new DeviceFlowCodes()
+                        {
+                            DeviceCode = existingDeviceCode,
+                            ID = $"user_{Guid.NewGuid()}",
+                            ClientId = deviceCodeData.ClientId,
+                            SubjectId = deviceCodeData.Subject.FindFirst(JwtClaimTypes.Subject).Value,
+                            CreationTime = deviceCodeData.CreationTime,
+                            Expiration = deviceCodeData.CreationTime.AddSeconds(deviceCodeData.Lifetime),
+                            Data = serializer.Serialize(deviceCodeData)
+                        });
+                        await tx.CommitAsync();
+                    }
+                }
+
+                using (var session = testDb.SessionFactory.OpenSession())
+                {
+                    var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), loggerMock.Object);
+
+                    Func<Task> act = async () => await store.StoreDeviceAuthorizationAsync(existingDeviceCode, $"user_{Guid.NewGuid()}", deviceCodeData);
+
+                    await act.Should().ThrowAsync<HibernateException>();
+                }
+            }
+            finally
+            {
+                await CleanupTestDataAsync(testDb);
+            }
         }
 
         [Theory]

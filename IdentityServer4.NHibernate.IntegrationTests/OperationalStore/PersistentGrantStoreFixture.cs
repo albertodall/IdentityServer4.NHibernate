@@ -234,15 +234,130 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             await CleanupTestDataAsync(testDb);
         }
 
-        
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Filter_Grants_When_Retrieving_All(TestDatabase testDb)
+        {
+            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
 
-        private static PersistedGrant CreateTestGrant()
+            try
+            {
+                await PopulateFilterTestGrantsAsync(testDb);
+
+                foreach (var (filter, expectedCount) in FilterTestCases())
+                {
+                    using (var session = testDb.OpenSession())
+                    {
+                        var store = new PersistedGrantStore(session, loggerMock.Object);
+                        (await store.GetAllAsync(filter)).Should().HaveCount(expectedCount, DescribeFilter(filter));
+                    }
+                }
+            }
+            finally
+            {
+                await CleanupTestDataAsync(testDb);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(TestDatabases))]
+        public async Task Should_Filter_Grants_When_Removing_All(TestDatabase testDb)
+        {
+            var loggerMock = new Mock<ILogger<PersistedGrantStore>>();
+
+            try
+            {
+                foreach (var (filter, expectedRemoved) in FilterTestCases())
+                {
+                    var totalCount = await PopulateFilterTestGrantsAsync(testDb);
+
+                    using (var session = testDb.OpenSession())
+                    {
+                        var store = new PersistedGrantStore(session, loggerMock.Object);
+                        await store.RemoveAllAsync(filter);
+                    }
+
+                    using (var session = testDb.OpenSession())
+                    {
+                        (await session.QueryOver<Entities.PersistedGrant>().RowCountAsync())
+                            .Should().Be(totalCount - expectedRemoved, DescribeFilter(filter));
+                    }
+                }
+            }
+            finally
+            {
+                await CleanupTestDataAsync(testDb);
+            }
+        }
+
+        private static IEnumerable<(PersistedGrantFilter Filter, int ExpectedCount)> FilterTestCases()
+        {
+            yield return (new PersistedGrantFilter { SubjectId = "sub1" }, 9);
+            yield return (new PersistedGrantFilter { SubjectId = "sub2" }, 0);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c1" }, 4);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c2" }, 4);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c3" }, 1);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c4" }, 0);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c1", SessionId = "s1" }, 2);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c3", SessionId = "s1" }, 0);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c1", SessionId = "s1", Type = "t1" }, 1);
+            yield return (new PersistedGrantFilter { SubjectId = "sub1", ClientId = "c1", SessionId = "s1", Type = "t3" }, 0);
+        }
+
+        private static string DescribeFilter(PersistedGrantFilter filter)
+        {
+            return $"filter SubjectId={filter.SubjectId}, ClientId={filter.ClientId}, SessionId={filter.SessionId}, Type={filter.Type}";
+        }
+
+        private static async Task<int> PopulateFilterTestGrantsAsync(TestDatabase testDb)
+        {
+            await CleanupTestDataAsync(testDb);
+
+            var grants = new[]
+            {
+                CreateFilterTestGrant("sub1", "c1", "s1", "t1"),
+                CreateFilterTestGrant("sub1", "c1", "s1", "t2"),
+                CreateFilterTestGrant("sub1", "c1", "s2", "t1"),
+                CreateFilterTestGrant("sub1", "c1", "s2", "t2"),
+                CreateFilterTestGrant("sub1", "c2", "s1", "t1"),
+                CreateFilterTestGrant("sub1", "c2", "s1", "t2"),
+                CreateFilterTestGrant("sub1", "c2", "s2", "t1"),
+                CreateFilterTestGrant("sub1", "c2", "s2", "t2"),
+                CreateFilterTestGrant("sub1", "c3", "s3", "t3"),
+                CreateFilterTestGrant(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), "authorization_code")
+            };
+
+            using (var session = testDb.OpenSession())
+            {
+                using (var tx = session.BeginTransaction())
+                {
+                    foreach (var grant in grants)
+                    {
+                        await session.SaveAsync(grant.ToEntity());
+                    }
+                    await tx.CommitAsync();
+                }
+            }
+
+            return grants.Length;
+        }
+
+        private static PersistedGrant CreateFilterTestGrant(string subjectId, string clientId, string sessionId, string type)
+        {
+            var grant = CreateTestGrant(clientId, sessionId);
+            grant.SubjectId = subjectId;
+            grant.Type = type;
+            return grant;
+        }
+
+        private static PersistedGrant CreateTestGrant(string clientId = "test_client", string sessionId = null)
         {
             return new PersistedGrant
             {
                 Key = Guid.NewGuid().ToString(),
                 Type = "authorization_code",
-                ClientId = "test_client",
+                ClientId = clientId,
+                SessionId = sessionId,
                 SubjectId = "test_subject",
                 CreationTime = new DateTime(2018, 11, 01),
                 Description = "test grant",
