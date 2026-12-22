@@ -67,9 +67,10 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
             return testDb;
         }
 
-        internal static SQLiteInMemoryTestDatabase SQLiteInMemoryTestDatabase(ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
+        internal static SQLiteInMemoryTestDatabase SQLiteInMemoryTestDatabase(string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
         {
             var dbConfig = Databases.SQLiteInMemory()
+                .UsingConnectionString($"FullUri=file:{databaseName}?mode=memory&cache=shared")
                 .EnableSqlStatementsLogging()
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions);
