@@ -22,7 +22,7 @@ namespace IdentityServer4.NHibernate.Database
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<MsSql2008Dialect>();
-                db.Driver<Sql2008ClientDriver>();
+                db.Driver<MicrosoftDataSqlClientDriver>();
                 db.BatchSize = 100;
                 db.PrepareCommands = true;
             });
@@ -40,7 +40,7 @@ namespace IdentityServer4.NHibernate.Database
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<MsSql2012Dialect>();
-                db.Driver<Sql2008ClientDriver>();
+                db.Driver<MicrosoftDataSqlClientDriver>();
                 db.BatchSize = 100;
                 db.PrepareCommands = true;
             });
