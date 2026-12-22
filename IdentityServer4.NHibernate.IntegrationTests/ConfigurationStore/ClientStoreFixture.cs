@@ -447,6 +447,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             using (var session = testDb.OpenSession())
+            using (var tx = session.BeginTransaction())
             {
                 await session.SaveAsync(testClient.ToEntity());
                 for (var i = 0; i < 50; i++)
@@ -462,7 +463,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                         AllowedCorsOrigins = testClient.AllowedCorsOrigins
                     }.ToEntity());
                 }
-                await session.FlushAsync();
+                await tx.CommitAsync();
             }
 
             using (var session = testDb.OpenSession())
