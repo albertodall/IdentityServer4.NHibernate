@@ -1,26 +1,14 @@
-﻿using IdentityServer4.NHibernate.Options;
-using Microsoft.Extensions.Configuration;
+﻿using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
 
 namespace IdentityServer4.NHibernate.IntegrationTests
 {
     public abstract class IntegrationTestFixture
     {
-        private const string TestSettingsFile = "test-database-settings.json";
-
-        private static IConfigurationRoot TestSettings { get; }
-
-        protected static readonly ConfigurationStoreOptions TestConfigurationStoreOptions = new ConfigurationStoreOptions();
-        protected static readonly OperationalStoreOptions TestOperationalStoreOptions = new OperationalStoreOptions();
-
-        static IntegrationTestFixture()
+        protected IntegrationTestFixture(DatabaseFixture databaseFixture)
         {
-            TestSettings = new ConfigurationBuilder()
-                .AddJsonFile(TestSettingsFile)
-                .Build();
+            TestDb = databaseFixture.TestDatabase;
         }
 
-        protected static string SQLServerConnectionString => TestSettings["SQLServer"];
-        protected static string PostgreSQLConnectionString => TestSettings["PostgreSQL"];
-        protected static string MySQLConnectionString => TestSettings["MySQL"];
+        protected TestDatabase TestDb { get; }
     }
 }

@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using FluentAssertions;
 using IdentityServer4.NHibernate.Entities;
@@ -16,31 +14,14 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.Services
 {
-    public class TokenCleanupServiceFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class TokenCleanupServiceFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected TokenCleanupServiceFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static TokenCleanupServiceFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public TokenCleanupServiceFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Grant(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Grant()
         {
             var expiredGrant = new Models.PersistedGrant
             {
@@ -52,25 +33,24 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 Data = "testdata"
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(expiredGrant.ToEntity());
                 await session.FlushAsync();
             }
 
-            await CreateTokenCleanupServiceSut(testDb, TestOperationalStoreOptions).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, new OperationalStoreOptions()).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.GetAsync<PersistedGrant>(expiredGrant.Key)).Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Not_Remove_Still_Valid_Grant(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Not_Remove_Still_Valid_Grant()
         {
             var validGrant = new Models.PersistedGrant
             {
@@ -82,25 +62,24 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 Data = "testdata"
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(validGrant.ToEntity());
                 await session.FlushAsync();
             }
 
-            await CreateTokenCleanupServiceSut(testDb, TestOperationalStoreOptions).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, new OperationalStoreOptions()).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.GetAsync<PersistedGrant>(validGrant.Key)).Should().NotBeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Device_Code(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Device_Code()
         {
             var expiredDeviceCode = new DeviceFlowCodes
             {
@@ -113,25 +92,24 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 Data = "testdata"
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(expiredDeviceCode);
                 await session.FlushAsync();
             }
 
-            await CreateTokenCleanupServiceSut(testDb, TestOperationalStoreOptions).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, new OperationalStoreOptions()).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.GetAsync<DeviceFlowCodes>(expiredDeviceCode.DeviceCode)).Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Not_Remove_Still_Valid_Device_Code(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Not_Remove_Still_Valid_Device_Code()
         {
             var validDeviceCode = new DeviceFlowCodes
             {
@@ -144,27 +122,26 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 Data = "testdata"
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(validDeviceCode);
                 await session.FlushAsync();
             }
 
-            await CreateTokenCleanupServiceSut(testDb, TestOperationalStoreOptions).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, new OperationalStoreOptions()).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.GetAsync<DeviceFlowCodes>(validDeviceCode.ID)).Should().NotBeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Grants_In_Batches(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Grants_In_Batches()
         {
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 for (var i = 0; i < 5; i++)
                 {
@@ -185,21 +162,20 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 TokenCleanupBatchSize = 2
             };
-            await CreateTokenCleanupServiceSut(testDb, options).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, options).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.QueryOver<PersistedGrant>().RowCountAsync()).Should().Be(0);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Grants_In_Batches_Skipping_Still_Valid_Grants(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Grants_In_Batches_Skipping_Still_Valid_Grants()
         {
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 for (var i = 0; i < 5; i++)
                 {
@@ -229,21 +205,20 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 TokenCleanupBatchSize = 3
             };
-            await CreateTokenCleanupServiceSut(testDb, options).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, options).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.QueryOver<PersistedGrant>().RowCountAsync()).Should().Be(1);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Device_Codes_In_Batches(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Device_Codes_In_Batches()
         {
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 for (var i = 0; i < 5; i++)
                 {
@@ -265,21 +240,20 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 TokenCleanupBatchSize = 2
             };
-            await CreateTokenCleanupServiceSut(testDb, options).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, options).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.QueryOver<DeviceFlowCodes>().RowCountAsync()).Should().Be(0);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Expired_Device_Codes_In_Batches_Keeping_Still_Valid_Codes(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Expired_Device_Codes_In_Batches_Keeping_Still_Valid_Codes()
         {
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 for (var i = 0; i < 5; i++)
                 {
@@ -311,14 +285,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
             {
                 TokenCleanupBatchSize = 2
             };
-            await CreateTokenCleanupServiceSut(testDb, options).RemoveExpiredGrantsAsync();
+            await CreateTokenCleanupServiceSut(TestDb, options).RemoveExpiredGrantsAsync();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.QueryOver<DeviceFlowCodes>().RowCountAsync()).Should().Be(1);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
         private static TokenCleanupService CreateTokenCleanupServiceSut(TestDatabase testDb, OperationalStoreOptions options)
@@ -353,5 +327,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 }
             }
         }
+    }
+
+    public class TokenCleanupServiceSQLServerFixture : TokenCleanupServiceFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public TokenCleanupServiceSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class TokenCleanupServiceSQLiteFixture : TokenCleanupServiceFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public TokenCleanupServiceSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class TokenCleanupServiceSQLiteInMemoryFixture : TokenCleanupServiceFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public TokenCleanupServiceSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class TokenCleanupServicePostgreSQLFixture : TokenCleanupServiceFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public TokenCleanupServicePostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class TokenCleanupServiceMySqlFixture : TokenCleanupServiceFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public TokenCleanupServiceMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

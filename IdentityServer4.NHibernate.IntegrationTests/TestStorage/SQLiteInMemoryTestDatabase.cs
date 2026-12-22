@@ -1,54 +1,54 @@
-﻿using System;
+﻿using System.Data.Common;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using NHibernate;
 using NHibernate.Engine;
+using NHibernate.Tool.hbm2ddl;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
 {
-    using System.Data.Common;
-
     /// <summary>
-    /// An in-memory SQLite database used for testing
+    /// In-memory SQLite test database, with no physical database to create or drop.
     /// </summary>
-    /// <remarks>
-    /// By default SQLite in-memory databases are "per-connection", so different NH sessions use different databases.
-    /// To share the in-memory database between sessions, the SchemaExport action that creates the schema and the 
-    /// Session that will act on the database must share the same connection. 
-    /// That's why this configuration asks for the active connection to the NHibernate's connection provider.
-    /// </remarks>
     internal class SQLiteInMemoryTestDatabase : TestDatabase
     {
         public SQLiteInMemoryTestDatabase(global::NHibernate.Cfg.Configuration config)
             : base(string.Empty, string.Empty, config)
         { }
 
-        public override void Create()
-        {
-            base.Create();
-            ActiveConnection = (SessionFactory as ISessionFactoryImplementor)?.ConnectionProvider.GetConnection();
-        }
+        /// <summary>
+        /// Connection that keeps the in-memory database alive; shared by all sessions.
+        /// </summary>
+        public DbConnection ActiveConnection { get; private set; }
 
         public override void DropIfExists() { }
 
         public override void CreateEmptyDatabase() { }
 
+        /// <summary>
+        /// Opens a session on <see cref="ActiveConnection"/>.
+        /// </summary>
         public override ISession OpenSession()
         {
-            if (SessionFactory == null)
-            {
-                throw new InvalidOperationException("Session factory not yet created.");
-            }
             return SessionFactory.WithOptions().Connection(ActiveConnection).OpenSession();
         }
 
+        /// <summary>
+        /// Opens a stateless session on <see cref="ActiveConnection"/>.
+        /// </summary>
         public override IStatelessSession OpenStatelessSession()
         {
-            if (SessionFactory == null)
-            {
-                throw new InvalidOperationException("Session factory not yet created.");
-            }
             return SessionFactory.OpenStatelessSession(ActiveConnection);
         }
 
-        public DbConnection ActiveConnection { get; private set; }
+        /// <summary>
+        /// Opens <see cref="ActiveConnection"/> and creates the schema through it.
+        /// </summary>
+        protected override Task ExportSchemaAsync(CancellationToken cancellationToken)
+        {
+            ActiveConnection = ((ISessionFactoryImplementor)SessionFactory).ConnectionProvider.GetConnection();
+            return new SchemaExport(DbConfig).ExecuteAsync(false, true, false, ActiveConnection, TextWriter.Null, cancellationToken);
+        }
     }
 }

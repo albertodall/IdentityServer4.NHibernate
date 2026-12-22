@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using IdentityServer4.NHibernate.Extensions;
 using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
@@ -13,31 +11,14 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 {
-    public class ClientStoreFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class ClientStoreFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected ClientStoreFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static ClientStoreFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public ClientStoreFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_If_It_Exists(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_If_It_Exists()
         {
             var testClient = new Client()
             {
@@ -45,14 +26,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 ClientName = "Test Client"
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testClient.ToEntity());
                 await session.FlushAsync();
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -60,15 +41,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().NotBeNull();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Not_Retrieve_Non_Existing_Client(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Not_Retrieve_Non_Existing_Client()
         {
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync("not_existing_client");
@@ -76,12 +56,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 
             requestedClient.Should().BeNull();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Grant_Types(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Grant_Types()
         {
             var testClient = new Client()
             {
@@ -95,7 +74,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -103,7 +82,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -112,12 +91,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedGrantTypes.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Client_Secrets(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Client_Secrets()
         {
             var testClient = new Client()
             {
@@ -131,7 +109,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -139,7 +117,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -148,12 +126,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.ClientSecrets.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Redirect_Uris(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Redirect_Uris()
         {
             var testClient = new Client()
             {
@@ -167,7 +144,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -175,7 +152,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -184,12 +161,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.RedirectUris.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_PostLogout_Redirect_Uris(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_PostLogout_Redirect_Uris()
         {
             var testClient = new Client()
             {
@@ -203,7 +179,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -211,7 +187,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -220,12 +196,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.PostLogoutRedirectUris.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Allowed_Scopes(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Allowed_Scopes()
         {
             var testClient = new Client()
             {
@@ -239,7 +214,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -247,7 +222,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -256,12 +231,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedScopes.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Provider_Restrictions(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Provider_Restrictions()
         {
             var testClient = new Client()
             {
@@ -275,7 +249,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -283,7 +257,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -292,12 +266,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.IdentityProviderRestrictions.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Claims(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Claims()
         {
             var testClient = new Client()
             {
@@ -311,7 +284,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var entityToSave = testClient.ToEntity();
                 await session.SaveAsync(entityToSave);
@@ -319,7 +292,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -328,12 +301,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.Claims.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Allowed_Cors_Origins(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Allowed_Cors_Origins()
         {
             var testClient = new Client()
             {
@@ -347,14 +319,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testClient.ToEntity());
                 await session.FlushAsync();
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -363,12 +335,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.AllowedCorsOrigins.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Properties(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Properties()
         {
             var testClient = new Client()
             {
@@ -382,14 +353,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testClient.ToEntity());
                 await session.FlushAsync();
             }
 
             Client requestedClient;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
@@ -398,12 +369,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             requestedClient.Should().NotBeNull();
             requestedClient.Properties.Count.Should().Be(3);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_All_Its_Collections(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_All_Its_Collections()
         {
             var testClient = new Client
             {
@@ -420,16 +390,15 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 RedirectUris = { "https://locahost/signin" }
             };
 
-            var requestedClient = await SaveAndRetrieveClientAsync(testDb, testClient);
+            var requestedClient = await SaveAndRetrieveClientAsync(TestDb, testClient);
 
             requestedClient.Should().BeEquivalentTo(testClient);
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Client_With_Many_Collections_In_Under_Five_Seconds(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Client_With_Many_Collections_In_Under_Five_Seconds()
         {
             var testClient = new Client
             {
@@ -446,7 +415,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 testClient.AllowedCorsOrigins.Add($"https://localhost:{i}");
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             using (var tx = session.BeginTransaction())
             {
                 await session.SaveAsync(testClient.ToEntity());
@@ -466,7 +435,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 await tx.CommitAsync();
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
                 var findClient = store.FindClientByIdAsync(testClient.ClientId);
@@ -475,7 +444,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 (await findClient).Should().BeEquivalentTo(testClient);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
         private static async Task<Client> SaveAndRetrieveClientAsync(TestDatabase testDb, Client testClient)
@@ -504,5 +473,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             }
         }
+    }
+
+    public class ClientStoreSQLServerFixture : ClientStoreFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public ClientStoreSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientStoreSQLiteFixture : ClientStoreFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public ClientStoreSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientStoreSQLiteInMemoryFixture : ClientStoreFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public ClientStoreSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientStorePostgreSQLFixture : ClientStoreFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public ClientStorePostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientStoreMySqlFixture : ClientStoreFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public ClientStoreMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

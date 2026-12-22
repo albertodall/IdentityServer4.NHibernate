@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using FluentAssertions;
 using IdentityServer4.NHibernate.Entities;
@@ -11,43 +9,26 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
 {
-    public class ClientSessionFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class ClientSessionFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected ClientSessionFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static ClientSessionFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public ClientSessionFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Add_And_Delete_Client_Scopes(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Add_And_Delete_Client_Scopes()
         {
             var clientId = Guid.NewGuid().ToString();
 
             try
             {
-                await SaveClientAsync(testDb, clientId);
+                await SaveClientAsync(TestDb, clientId);
 
-                await UpdateClientAsync(testDb, clientId, client => client.AllowedScopes.Add(new ClientScope { Scope = "test" }));
+                await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Add(new ClientScope { Scope = "test" }));
 
-                await UpdateClientAsync(testDb, clientId, client => client.AllowedScopes.Remove(client.AllowedScopes.First()));
+                await UpdateClientAsync(TestDb, clientId, client => client.AllowedScopes.Remove(client.AllowedScopes.First()));
 
-                using (var session = testDb.OpenSession())
+                using (var session = TestDb.OpenSession())
                 {
                     var client = await FindClientAsync(session, clientId);
                     client.AllowedScopes.Should().BeEmpty();
@@ -55,25 +36,24 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
             finally
             {
-                await CleanupTestDataAsync(testDb);
+                await CleanupTestDataAsync(TestDb);
             }
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Add_And_Delete_Client_Redirect_Uris(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Add_And_Delete_Client_Redirect_Uris()
         {
             var clientId = Guid.NewGuid().ToString();
 
             try
             {
-                await SaveClientAsync(testDb, clientId);
+                await SaveClientAsync(TestDb, clientId);
 
-                await UpdateClientAsync(testDb, clientId, client => client.RedirectUris.Add(new ClientRedirectUri { RedirectUri = "https://redirect-uri-1" }));
+                await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Add(new ClientRedirectUri { RedirectUri = "https://redirect-uri-1" }));
 
-                await UpdateClientAsync(testDb, clientId, client => client.RedirectUris.Remove(client.RedirectUris.First()));
+                await UpdateClientAsync(TestDb, clientId, client => client.RedirectUris.Remove(client.RedirectUris.First()));
 
-                using (var session = testDb.OpenSession())
+                using (var session = TestDb.OpenSession())
                 {
                     var client = await FindClientAsync(session, clientId);
                     client.RedirectUris.Should().BeEmpty();
@@ -81,7 +61,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
             }
             finally
             {
-                await CleanupTestDataAsync(testDb);
+                await CleanupTestDataAsync(TestDb);
             }
         }
 
@@ -127,5 +107,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
                 }
             }
         }
+    }
+
+    public class ClientSessionSQLServerFixture : ClientSessionFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public ClientSessionSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientSessionSQLiteFixture : ClientSessionFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public ClientSessionSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientSessionSQLiteInMemoryFixture : ClientSessionFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public ClientSessionSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientSessionPostgreSQLFixture : ClientSessionFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public ClientSessionPostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class ClientSessionMySqlFixture : ClientSessionFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public ClientSessionMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

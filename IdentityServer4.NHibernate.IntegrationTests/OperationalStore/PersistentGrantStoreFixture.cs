@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using IdentityServer4.NHibernate.Extensions;
 using IdentityServer4.NHibernate.IntegrationTests.TestStorage;
@@ -14,69 +13,51 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 {
-    public class PersistentGrantStoreFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class PersistentGrantStoreFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected PersistentGrantStoreFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static PersistentGrantStoreFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public PersistentGrantStoreFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Store_New_Grant(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Store_New_Grant()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.StoreAsync(testGrant);
             }
            
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 (await session.GetAsync<Entities.PersistedGrant>(testGrant.Key)).Should().NotBeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Update_Grant(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Update_Grant()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
             }
 
             var newExpirationDate = testGrant.Expiration?.AddHours(1);
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 testGrant.Expiration = newExpirationDate;
                 await store.StoreAsync(testGrant);
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 Assert.NotNull(foundGrant.Expiration);
@@ -84,44 +65,42 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 foundGrant.Expiration.Value.Should().Be(newExpirationDate.Value);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Get_Stored_Grant(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Get_Stored_Grant()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 (await store.GetAsync(testGrant.Key)).Should().BeEquivalentTo(testGrant);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Grant_By_SubjectId(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Grant_By_SubjectId()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
             }
 
             IList<PersistedGrant> foundGrants;
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 foundGrants = (await store.GetAllAsync(testGrant.SubjectId)).ToList();
@@ -129,43 +108,41 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             foundGrants.Should().NotBeEmpty();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Persisted_Grant_By_Key(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Persisted_Grant_By_Key()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAsync(testGrant.Key);
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_All_Persisted_Grant_By_Subject_And_Client(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_All_Persisted_Grant_By_Subject_And_Client()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
@@ -177,28 +154,27 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 ClientId = testGrant.ClientId
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAllAsync(filter);
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_All_Persisted_Grant_By_Subject_Client_Type(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_All_Persisted_Grant_By_Subject_Client_Type()
         {
             var testGrant = CreateTestGrant();
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(testGrant.ToEntity());
                 await session.FlushAsync();
@@ -211,33 +187,32 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 Type = testGrant.Type
             };
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                 await store.RemoveAllAsync(filter);
             }
 
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 var foundGrant = await session.GetAsync<Entities.PersistedGrant>(testGrant.Key);
                 foundGrant.Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Filter_Grants_When_Retrieving_All(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Filter_Grants_When_Retrieving_All()
         {
 
             try
             {
-                await PopulateFilterTestGrantsAsync(testDb);
+                await PopulateFilterTestGrantsAsync(TestDb);
 
                 foreach (var (filter, expectedCount) in FilterTestCases())
                 {
-                    using (var session = testDb.OpenSession())
+                    using (var session = TestDb.OpenSession())
                     {
                         var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                         (await store.GetAllAsync(filter)).Should().HaveCount(expectedCount, DescribeFilter(filter));
@@ -246,28 +221,27 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
             finally
             {
-                await CleanupTestDataAsync(testDb);
+                await CleanupTestDataAsync(TestDb);
             }
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Filter_Grants_When_Removing_All(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Filter_Grants_When_Removing_All()
         {
 
             try
             {
                 foreach (var (filter, expectedRemoved) in FilterTestCases())
                 {
-                    var totalCount = await PopulateFilterTestGrantsAsync(testDb);
+                    var totalCount = await PopulateFilterTestGrantsAsync(TestDb);
 
-                    using (var session = testDb.OpenSession())
+                    using (var session = TestDb.OpenSession())
                     {
                         var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
                         await store.RemoveAllAsync(filter);
                     }
 
-                    using (var session = testDb.OpenSession())
+                    using (var session = TestDb.OpenSession())
                     {
                         (await session.QueryOver<Entities.PersistedGrant>().RowCountAsync())
                             .Should().Be(totalCount - expectedRemoved, DescribeFilter(filter));
@@ -276,7 +250,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
             finally
             {
-                await CleanupTestDataAsync(testDb);
+                await CleanupTestDataAsync(TestDb);
             }
         }
 
@@ -368,5 +342,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 }
             }
         }
+    }
+
+    public class PersistentGrantStoreSQLServerFixture : PersistentGrantStoreFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public PersistentGrantStoreSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class PersistentGrantStoreSQLiteFixture : PersistentGrantStoreFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public PersistentGrantStoreSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class PersistentGrantStoreSQLiteInMemoryFixture : PersistentGrantStoreFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public PersistentGrantStoreSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class PersistentGrantStorePostgreSQLFixture : PersistentGrantStoreFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public PersistentGrantStorePostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class PersistentGrantStoreMySqlFixture : PersistentGrantStoreFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public PersistentGrantStoreMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

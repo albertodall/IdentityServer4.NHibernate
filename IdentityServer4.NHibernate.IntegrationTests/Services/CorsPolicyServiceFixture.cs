@@ -1,7 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using IdentityServer4.Models;
 using IdentityServer4.NHibernate.Extensions;
@@ -15,35 +12,18 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.Services
 {
-    public class CorsPolicyServiceFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class CorsPolicyServiceFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected CorsPolicyServiceFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static CorsPolicyServiceFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public CorsPolicyServiceFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Check_For_Allowed_Origin(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Check_For_Allowed_Origin()
         {
             const string testCorsOrigin = "https://www.site1.it/";
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 await session.SaveAsync(
                     new Client()
@@ -65,21 +45,20 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 await session.FlushAsync();
             }
 
-            var ctx = CreateHttpContextAccessor(testDb);
+            var ctx = CreateHttpContextAccessor(TestDb);
 
             var service = new CorsPolicyService(ctx, NullLogger<CorsPolicyService>.Instance);
             var result = await service.IsOriginAllowedAsync(testCorsOrigin);
 
             result.Should().BeTrue();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Check_For_Not_Allowed_Origin(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Check_For_Not_Allowed_Origin()
         {
-            using (var session = testDb.OpenSession())
+            using (var session = TestDb.OpenSession())
             {
                 await session.SaveAsync(
                     new Client()
@@ -92,14 +71,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 await session.FlushAsync();
             }
 
-            var ctx = CreateHttpContextAccessor(testDb);
+            var ctx = CreateHttpContextAccessor(TestDb);
 
             var service = new CorsPolicyService(ctx, NullLogger<CorsPolicyService>.Instance);
             var result = await service.IsOriginAllowedAsync("https://not.allowed.site.it");
 
             result.Should().BeFalse();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
         private static HttpContextAccessor CreateHttpContextAccessor(TestDatabase testDb)
@@ -128,5 +107,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.Services
                 }
             }
         }
+    }
+
+    public class CorsPolicyServiceSQLServerFixture : CorsPolicyServiceFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public CorsPolicyServiceSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class CorsPolicyServiceSQLiteFixture : CorsPolicyServiceFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public CorsPolicyServiceSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class CorsPolicyServiceSQLiteInMemoryFixture : CorsPolicyServiceFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public CorsPolicyServiceSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class CorsPolicyServicePostgreSQLFixture : CorsPolicyServiceFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public CorsPolicyServicePostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class CorsPolicyServiceMySqlFixture : CorsPolicyServiceFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public CorsPolicyServiceMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -17,31 +16,14 @@ using Xunit;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 {
-    public class DeviceFlowStoreFixture : IntegrationTestFixture, IClassFixture<DatabaseFixture>
+    public abstract class DeviceFlowStoreFixture : IntegrationTestFixture
     {
-        public static TheoryData<TestDatabase> TestDatabases;
+        protected DeviceFlowStoreFixture(DatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
 
-        static DeviceFlowStoreFixture()
-        {
-            TestDatabases = new TheoryData<TestDatabase>()
-            {
-                TestDatabaseBuilder.SQLServer2012TestDatabase(SQLServerConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test.sqlite", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.SQLiteInMemoryTestDatabase($"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.PostgreSQLTestDatabase(PostgreSQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions),
-                TestDatabaseBuilder.MySQLTestDatabase(MySQLConnectionString, $"{MethodBase.GetCurrentMethod()?.DeclaringType?.Name}_NH_Test", TestConfigurationStoreOptions, TestOperationalStoreOptions)
-            };
-        }
-
-        public DeviceFlowStoreFixture(DatabaseFixture fixture)
-        {
-            var testDatabases = TestDatabases.Select(row => row.Data).ToList();
-            fixture.TestDatabases = testDatabases;
-        }
-
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Store_DeviceCode_And_UserCode_When_Authorization_Successful(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Store_DeviceCode_And_UserCode_When_Authorization_Successful()
         {
 
             var deviceCode = Guid.NewGuid().ToString();
@@ -53,13 +35,13 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 Lifetime = 42
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 await store.StoreDeviceAuthorizationAsync(deviceCode, userCode, data);
             }
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var foundDeviceFlowCodes = await session.QueryOver<DeviceFlowCodes>()
                     .Where(c => c.DeviceCode == deviceCode)
@@ -70,12 +52,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 foundDeviceFlowCodes?.ID.Should().Be(userCode);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Find_Stored_Data(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Find_Stored_Data()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -88,13 +69,13 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 Lifetime = 300
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 await store.StoreDeviceAuthorizationAsync(deviceCode, userCode, data);
             }
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var foundDeviceFlowCodes = await session.QueryOver<DeviceFlowCodes>()
                     .Where(c => c.DeviceCode == deviceCode)
@@ -108,12 +89,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 deserializedData.Lifetime.Should().Be(data.Lifetime);
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Throw_Exception_If_UserCode_Already_Exists(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Throw_Exception_If_UserCode_Already_Exists()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -132,7 +112,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 )
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -150,7 +130,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 }
             }
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
 
@@ -159,12 +139,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 await act.Should().ThrowAsync<HibernateException>();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Throw_Exception_If_DeviceCode_Already_Exists(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Throw_Exception_If_DeviceCode_Already_Exists()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -185,7 +164,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
 
             try
             {
-                using (var session = testDb.SessionFactory.OpenSession())
+                using (var session = TestDb.SessionFactory.OpenSession())
                 {
                     using (var tx = session.BeginTransaction())
                     {
@@ -203,7 +182,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                     }
                 }
 
-                using (var session = testDb.SessionFactory.OpenSession())
+                using (var session = TestDb.SessionFactory.OpenSession())
                 {
                     var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
 
@@ -214,13 +193,12 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
             finally
             {
-                await CleanupTestDataAsync(testDb);
+                await CleanupTestDataAsync(TestDb);
             }
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Find_Existing_UserCode(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Find_Existing_UserCode()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -242,7 +220,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 )
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -261,7 +239,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
 
             DeviceCode code;
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 code = await store.FindByUserCodeAsync(testUserCode);
@@ -270,27 +248,25 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             code.Should().BeEquivalentTo(expectedDeviceCodeData, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             code.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Return_Null_If_UserCode_Does_Not_Exist(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Return_Null_If_UserCode_Does_Not_Exist()
         {
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 var code = await store.FindByUserCodeAsync($"user_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Data_By_DeviceCode(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Data_By_DeviceCode()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -312,7 +288,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 )
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -331,7 +307,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             }
 
             DeviceCode code;
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 code = await store.FindByDeviceCodeAsync(testDeviceCode);
@@ -340,26 +316,24 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             code.Should().BeEquivalentTo(expectedDeviceCodeData, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             code.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Retrieve_Null_If_DeviceCode_Does_Not_Exist(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Retrieve_Null_If_DeviceCode_Does_Not_Exist()
         {
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, new PersistentGrantSerializer(), NullLogger<DeviceFlowStore>.Instance);
                 var code = await store.FindByDeviceCodeAsync($"device_{Guid.NewGuid()}");
                 code.Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Update_Authorized_Device_Code(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Update_Authorized_Device_Code()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -376,7 +350,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 IsOpenId = true
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -409,14 +383,14 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 Lifetime = 42
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 await store.UpdateByUserCodeAsync(testUserCode, authorizedDeviceCode);
             }
 
             DeviceFlowCodes updatedCodes;
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 updatedCodes = await session.GetAsync<DeviceFlowCodes>(testUserCode);
             }
@@ -432,12 +406,11 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
             parsedCode.Should().BeEquivalentTo(authorizedDeviceCode, assertionOptions => assertionOptions.Excluding(x => x.Subject));
             parsedCode.Subject.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Subject && x.Value == expectedSubject).Should().NotBeNull();
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Should_Remove_Existing_DeviceCode(TestDatabase testDb)
+        [Fact]
+        public async Task Should_Remove_Existing_DeviceCode()
         {
             var serializer = new PersistentGrantSerializer();
 
@@ -453,7 +426,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 IsOpenId = true
             };
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 using (var tx = session.BeginTransaction())
                 {
@@ -470,27 +443,26 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 }
             }
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
                 await store.RemoveByDeviceCodeAsync(testDeviceCode);
             }
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 (await session.GetAsync<DeviceFlowCodes>(testUserCode)).Should().BeNull();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
-        [Theory]
-        [MemberData(nameof(TestDatabases))]
-        public async Task Removing_An_Unexisting_DeviceCode_Does_Not_Throw_Exception(TestDatabase testDb)
+        [Fact]
+        public async Task Removing_An_Unexisting_DeviceCode_Does_Not_Throw_Exception()
         {
             var serializer = new PersistentGrantSerializer();
 
-            using (var session = testDb.SessionFactory.OpenSession())
+            using (var session = TestDb.SessionFactory.OpenSession())
             {
                 var store = new DeviceFlowStore(session, serializer, NullLogger<DeviceFlowStore>.Instance);
 
@@ -499,7 +471,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 await act.Should().NotThrowAsync();
             }
 
-            await CleanupTestDataAsync(testDb);
+            await CleanupTestDataAsync(TestDb);
         }
 
         private static async Task CleanupTestDataAsync(TestDatabase db)
@@ -513,5 +485,40 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
                 }
             }
         }
+    }
+
+    public class DeviceFlowStoreSQLServerFixture : DeviceFlowStoreFixture, IClassFixture<SQLServerDatabaseFixture>
+    {
+        public DeviceFlowStoreSQLServerFixture(SQLServerDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class DeviceFlowStoreSQLiteFixture : DeviceFlowStoreFixture, IClassFixture<SQLiteDatabaseFixture>
+    {
+        public DeviceFlowStoreSQLiteFixture(SQLiteDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class DeviceFlowStoreSQLiteInMemoryFixture : DeviceFlowStoreFixture, IClassFixture<SQLiteInMemoryDatabaseFixture>
+    {
+        public DeviceFlowStoreSQLiteInMemoryFixture(SQLiteInMemoryDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class DeviceFlowStorePostgreSQLFixture : DeviceFlowStoreFixture, IClassFixture<PostgreSQLDatabaseFixture>
+    {
+        public DeviceFlowStorePostgreSQLFixture(PostgreSQLDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
+    }
+
+    public class DeviceFlowStoreMySqlFixture : DeviceFlowStoreFixture, IClassFixture<MySqlDatabaseFixture>
+    {
+        public DeviceFlowStoreMySqlFixture(MySqlDatabaseFixture databaseFixture)
+            : base(databaseFixture)
+        { }
     }
 }

@@ -1,10 +1,6 @@
-﻿using System;
-using System.Diagnostics;
-using System.IO;
-using IdentityServer4.NHibernate.Database;
+﻿using IdentityServer4.NHibernate.Database;
 using IdentityServer4.NHibernate.Extensions;
 using IdentityServer4.NHibernate.Options;
-using NHibernate.Tool.hbm2ddl;
 using Environment = NHibernate.Cfg.Environment;
 
 namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
@@ -22,22 +18,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions)
                 .SetProperty(Environment.Hbm2ddlAuto, "create-drop");
-            var testDb = new SQLServerTestDatabase(connectionString, databaseName, dbConfig);
-
-            try
-            {
-                testDb.DropIfExists();
-                testDb.Create();
-                new SchemaExport(dbConfig).Execute(false, true, false);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-                testDb.DropIfExists();
-                throw;
-            }
-
-            return testDb;
+            return new SQLServerTestDatabase(connectionString, databaseName, dbConfig);
         }
 
         internal static SQLiteTestDatabase SQLiteTestDatabase(string fileName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
@@ -49,22 +30,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions)
                 .SetProperty(Environment.Hbm2ddlAuto, "create-drop");
-            var testDb = new SQLiteTestDatabase(fileName, dbConfig);
-
-            try
-            {
-                testDb.DropIfExists();
-                testDb.Create();
-                new SchemaExport(dbConfig).Execute(false, true, false);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-                testDb.DropIfExists();
-                throw;
-            }
-
-            return testDb;
+            return new SQLiteTestDatabase(fileName, dbConfig);
         }
 
         internal static SQLiteInMemoryTestDatabase SQLiteInMemoryTestDatabase(string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
@@ -74,20 +40,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
                 .EnableSqlStatementsLogging()
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions);
-            var testDb = new SQLiteInMemoryTestDatabase(dbConfig);
-
-            try
-            {
-                testDb.Create();
-                new SchemaExport(dbConfig).Execute(false, true, false, testDb.ActiveConnection, TextWriter.Null);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-                throw;
-            }
-
-            return testDb;
+            return new SQLiteInMemoryTestDatabase(dbConfig);
         }
 
         internal static PostgreSQLTestDatabase PostgreSQLTestDatabase(string connectionString, string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
@@ -98,22 +51,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions)
                 .SetProperty(Environment.Hbm2ddlAuto, "create-drop");
-            var testDb = new PostgreSQLTestDatabase(connectionString, databaseName, dbConfig);
-            
-            try
-            {
-                testDb.DropIfExists();
-                testDb.Create();
-                new SchemaExport(dbConfig).Execute(false, true, false);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-                testDb.DropIfExists();
-                throw;
-            }
-
-            return testDb;
+            return new PostgreSQLTestDatabase(connectionString, databaseName, dbConfig);
         }
 
         internal static MySqlTestDatabase MySQLTestDatabase(string connectionString, string databaseName, ConfigurationStoreOptions configurationStoreOptions, OperationalStoreOptions operationalStoreOptions)
@@ -124,22 +62,7 @@ namespace IdentityServer4.NHibernate.IntegrationTests.TestStorage
                 .AddConfigurationStoreMappings(configurationStoreOptions)
                 .AddOperationalStoreMappings(operationalStoreOptions)
                 .SetProperty(Environment.Hbm2ddlAuto, "create-drop");
-            var testDb = new MySqlTestDatabase(connectionString, databaseName, dbConfig);
-
-            try
-            {
-                testDb.DropIfExists();
-                testDb.Create();
-                new SchemaExport(dbConfig).Execute(false, true, false);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-                testDb.DropIfExists();
-                throw;
-            }
-
-            return testDb;
+            return new MySqlTestDatabase(connectionString, databaseName, dbConfig);
         }
     }
 }
