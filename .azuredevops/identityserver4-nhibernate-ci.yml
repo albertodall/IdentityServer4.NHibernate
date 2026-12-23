@@ -88,6 +88,9 @@ jobs:
             --no-build
             --results-directory $(Agent.TempDirectory)/TestResults
             --report-xunit-trx
+        env:
+          # A time zone other than UTC, to catch dates read as local time.
+          TZ: 'Asia/Tokyo'
 
       - task: PublishTestResults@2
         displayName: 'Publish test results'

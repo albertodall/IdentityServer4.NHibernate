@@ -31,6 +31,7 @@ __Resolved issues__
 - Persisted grant filters on `SessionId` and `ClientId` compared the values with `SubjectId`.
 - Persisted grants read from the store had no `Key`.
 - The `IX_Subject_Client_Type` and `IX_Subject_Session_Type` indexes had the wrong columns; the device codes table had no index on `Expiration`.
+- On SQLite, dates were read as local time instead of UTC, so client and API resource secrets expired late on servers ahead of UTC, and early on servers behind it, by the UTC offset.
 - Fetching API scopes returned a scope more than once when it had several claims.
 - Fetching API resources by scope name returned only the requested scopes of each resource.
 - Fetching a client or resources loaded all their collections in a few joined queries, whose rows grew with the product of the collection sizes; each collection now has its own query, and all of them are sent in one round trip.

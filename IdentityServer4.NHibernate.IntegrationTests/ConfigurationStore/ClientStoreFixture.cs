@@ -147,6 +147,34 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         }
 
         [Fact]
+        public async Task Should_Retrieve_Expired_Client_Secret_As_Expired()
+        {
+            var expiration = DateTime.UtcNow.AddMinutes(-30).TruncateToSeconds();
+            var testClient = new Client()
+            {
+                ClientId = Guid.NewGuid().ToString(),
+                ClientName = "Test Client with an expired secret",
+                ClientSecrets = { new Secret("secret", expiration) }
+            };
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testClient.ToEntity());
+                await session.FlushAsync();
+            }
+
+            Client requestedClient;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ClientStore(session, NullLogger<ClientStore>.Instance);
+                requestedClient = await store.FindClientByIdAsync(testClient.ClientId);
+            }
+
+            requestedClient.ClientSecrets.Should().ContainSingle()
+                .Which.Expiration.Should().Be(expiration).And.BeBefore(DateTime.UtcNow);
+        }
+
+        [Fact]
         public async Task Should_Retrieve_Client_With_Redirect_Uris()
         {
             var testClient = new Client()

@@ -82,6 +82,33 @@ namespace IdentityServer4.NHibernate.IntegrationTests.OperationalStore
         }
 
         [Fact]
+        public async Task Should_Get_Stored_Grant_With_Its_Utc_Dates()
+        {
+            var now = DateTime.UtcNow.TruncateToSeconds();
+            var testGrant = CreateTestGrant();
+            testGrant.CreationTime = now;
+            testGrant.ConsumedTime = now.AddMinutes(10);
+            testGrant.Expiration = now.AddMinutes(30);
+
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                await store.StoreAsync(testGrant);
+            }
+
+            PersistedGrant storedGrant;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new PersistedGrantStore(session, NullLogger<PersistedGrantStore>.Instance);
+                storedGrant = await store.GetAsync(testGrant.Key);
+            }
+
+            storedGrant.CreationTime.Should().Be(testGrant.CreationTime);
+            storedGrant.ConsumedTime.Should().Be(testGrant.ConsumedTime);
+            storedGrant.Expiration.Should().Be(testGrant.Expiration);
+        }
+
+        [Fact]
         public async Task Should_Retrieve_Grant_By_SubjectId()
         {
             var testGrant = CreateTestGrant();

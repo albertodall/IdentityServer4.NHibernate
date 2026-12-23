@@ -193,6 +193,33 @@ namespace IdentityServer4.NHibernate.IntegrationTests.ConfigurationStore
         }
 
         [Fact]
+        public async Task Should_Retrieve_Expired_Api_Resource_Secret_As_Expired()
+        {
+            var expiration = DateTime.UtcNow.AddMinutes(-30).TruncateToSeconds();
+            var testApiResource = new ApiResource(Guid.NewGuid().ToString())
+            {
+                ApiSecrets = { new Secret("secret", expiration) }
+            };
+
+            using (var session = TestDb.OpenSession())
+            {
+                await session.SaveAsync(testApiResource.ToEntity());
+                await session.FlushAsync();
+            }
+
+            IEnumerable<ApiResource> resources;
+            using (var session = TestDb.OpenSession())
+            {
+                var store = new ResourceStore(session, NullLogger<ResourceStore>.Instance);
+                resources = await store.FindApiResourcesByNameAsync(new[] { testApiResource.Name });
+            }
+
+            resources.Should().ContainSingle()
+                .Which.ApiSecrets.Should().ContainSingle()
+                .Which.Expiration.Should().Be(expiration).And.BeBefore(DateTime.UtcNow);
+        }
+
+        [Fact]
         public async Task Should_Not_Retrieve_Non_Existing_Api_Resource()
         {
             ApiResource resource;
