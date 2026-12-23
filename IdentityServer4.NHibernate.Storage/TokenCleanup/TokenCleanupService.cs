@@ -27,11 +27,11 @@ namespace IdentityServer4.NHibernate
             ILogger<TokenCleanupService> logger,
             IOperationalStoreNotification operationalStoreNotification = null)
         {
-            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _options = options;
             if (_options.TokenCleanupBatchSize < 1) throw new ArgumentException("Token cleanup batch size interval must be at least 1");
 
-            _session = session ?? throw new ArgumentNullException(nameof(session));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _session = session;
+            _logger = logger;
 
             _operationalStoreNotification = operationalStoreNotification;
         }

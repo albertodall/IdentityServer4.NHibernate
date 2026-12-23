@@ -30,7 +30,7 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="logger">The logger.</param>
         public ResourceStore(ISession session, ILogger<ResourceStore> logger)
         {
-            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _session = session;
             _logger = logger;
         }
 

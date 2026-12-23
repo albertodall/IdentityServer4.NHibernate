@@ -1,5 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using IdentityServer4.NHibernate.Entities;
 using IdentityServer4.Services;
 using Microsoft.AspNetCore.Http;
@@ -25,7 +24,7 @@ namespace IdentityServer4.NHibernate.Services
         /// <param name="logger">The logger.</param>
         public CorsPolicyService(IHttpContextAccessor context, ILogger<CorsPolicyService> logger)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _context = context;
             _logger = logger;
         }
 

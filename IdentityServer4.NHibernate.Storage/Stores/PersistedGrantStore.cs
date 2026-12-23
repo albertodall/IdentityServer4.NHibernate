@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using IdentityServer4.Extensions;
@@ -26,7 +25,7 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="logger">The logger.</param>
         public PersistedGrantStore(ISession session, ILogger<PersistedGrantStore> logger)
         {
-            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _session = session;
             _logger = logger;
         }
 

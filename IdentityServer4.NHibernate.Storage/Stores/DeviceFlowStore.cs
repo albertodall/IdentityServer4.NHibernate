@@ -28,9 +28,9 @@ namespace IdentityServer4.NHibernate.Stores
         /// <param name="logger">The logger.</param>
         public DeviceFlowStore(ISession session, IPersistentGrantSerializer serializer, ILogger<DeviceFlowStore> logger)
         {
-            _session = session ?? throw new ArgumentNullException(nameof(session));
-            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _session = session;
+            _serializer = serializer;
+            _logger = logger;
         }
 
         /// <summary>

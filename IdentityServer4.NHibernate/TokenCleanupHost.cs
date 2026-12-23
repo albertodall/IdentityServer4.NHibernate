@@ -21,8 +21,8 @@ namespace Microsoft.Extensions.DependencyInjection
         
         public TokenCleanupHost(IServiceProvider serviceProvider, OperationalStoreOptions options, ILogger<TokenCleanupHost> logger)
         {
-            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _serviceProvider = serviceProvider;
+            _options = options;
             _logger = logger;
         }
 

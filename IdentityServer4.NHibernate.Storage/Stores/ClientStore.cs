@@ -24,10 +24,9 @@ namespace IdentityServer4.NHibernate.Stores
         /// </summary>
         /// <param name="session">The NHibernate session used to retrieve the data.</param>
         /// <param name="logger">The logger.</param>
-        /// <exception cref="ArgumentNullException">session</exception>
         public ClientStore(ISession session, ILogger<ClientStore> logger)
         {
-            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _session = session;
             _logger = logger;
         }
 
