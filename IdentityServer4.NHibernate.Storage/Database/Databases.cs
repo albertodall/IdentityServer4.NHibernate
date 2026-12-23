@@ -1,5 +1,4 @@
 ﻿using IdentityServer4.NHibernate.Extensions;
-using NHibernate.Bytecode;
 using NHibernate.Dialect;
 using NHibernate.Driver;
 
@@ -18,7 +17,6 @@ namespace IdentityServer4.NHibernate.Database
         public static Configuration SqlServer()
         {
             var cfg = new Configuration();
-            cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<MsSql2012Dialect>();
@@ -36,7 +34,6 @@ namespace IdentityServer4.NHibernate.Database
         public static Configuration SQLite()
         {
             var cfg = new Configuration();
-            cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<SQLiteDialect>();
@@ -64,7 +61,6 @@ namespace IdentityServer4.NHibernate.Database
         public static Configuration PostgreSQL()
         {
             var cfg = new Configuration();
-            cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<PostgreSQLDialect>();
@@ -82,7 +78,6 @@ namespace IdentityServer4.NHibernate.Database
         public static Configuration MySql()
         {
             var cfg = new Configuration();
-            cfg.Proxy(p => p.ProxyFactoryFactory<StaticProxyFactoryFactory>());
             cfg.DataBaseIntegration(db =>
             {
                 db.Dialect<MySQLDialect>();
