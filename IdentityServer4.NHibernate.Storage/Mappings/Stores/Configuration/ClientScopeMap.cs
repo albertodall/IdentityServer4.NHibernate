@@ -3,7 +3,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 {
-    internal class ClientScopeMap : ClassMapping<ClientScope>
+    internal sealed class ClientScopeMap : ClassMapping<ClientScope>
     {
         public ClientScopeMap()
         {

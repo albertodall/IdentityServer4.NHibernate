@@ -3,7 +3,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 {
-    internal class ApiResourcePropertyMap : ClassMapping<ApiResourceProperty>
+    internal sealed class ApiResourcePropertyMap : ClassMapping<ApiResourceProperty>
     {
         public ApiResourcePropertyMap()
         {

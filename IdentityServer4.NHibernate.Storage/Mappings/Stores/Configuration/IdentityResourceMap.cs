@@ -4,7 +4,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 {
-    internal class IdentityResourceMap : ClassMapping<IdentityResource>
+    internal sealed class IdentityResourceMap : ClassMapping<IdentityResource>
     {
         public IdentityResourceMap()
         {

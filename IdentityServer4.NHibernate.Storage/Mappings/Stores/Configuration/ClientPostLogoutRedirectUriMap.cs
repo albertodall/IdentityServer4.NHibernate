@@ -3,7 +3,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 { 
-    internal class ClientPostLogoutRedirectUriMap : ClassMapping<ClientPostLogoutRedirectUri>
+    internal sealed class ClientPostLogoutRedirectUriMap : ClassMapping<ClientPostLogoutRedirectUri>
     {
         public ClientPostLogoutRedirectUriMap()
         {

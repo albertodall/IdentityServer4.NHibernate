@@ -4,7 +4,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Operational
 {
-    internal class PersistedGrantMap : ClassMapping<PersistedGrant>
+    internal sealed class PersistedGrantMap : ClassMapping<PersistedGrant>
     {
         public PersistedGrantMap()
         {

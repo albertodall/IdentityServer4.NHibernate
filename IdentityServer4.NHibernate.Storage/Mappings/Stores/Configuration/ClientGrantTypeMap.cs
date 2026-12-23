@@ -3,7 +3,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 {
-    internal class ClientGrantTypeMap : ClassMapping<ClientGrantType>
+    internal sealed class ClientGrantTypeMap : ClassMapping<ClientGrantType>
     {
         public ClientGrantTypeMap()
         {

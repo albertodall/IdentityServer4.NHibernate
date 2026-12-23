@@ -6,7 +6,7 @@ using NHibernate.Mapping.ByCode;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores
 {
-    internal class ConfigurationStoreModelMapper : ModelMapperBase
+    internal sealed class ConfigurationStoreModelMapper : ModelMapperBase
     {
         private readonly ConfigurationStoreOptions _options;
 

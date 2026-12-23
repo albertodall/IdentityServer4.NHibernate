@@ -3,7 +3,7 @@ using NHibernate.Mapping.ByCode.Conformist;
 
 namespace IdentityServer4.NHibernate.Mappings.Stores.Configuration
 {
-    internal class IdentityResourcePropertyMap : ClassMapping<IdentityResourceProperty>
+    internal sealed class IdentityResourcePropertyMap : ClassMapping<IdentityResourceProperty>
     {
         public IdentityResourcePropertyMap()
         {
