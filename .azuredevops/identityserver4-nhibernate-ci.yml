@@ -1,25 +1,7 @@
 name: $(Date:yyyyMMdd)$(Rev:.r)
 
-trigger:
-  branches:
-    include:
-      - master
-      - release/*
-  tags:
-    include:
-      - '*'
-  paths:
-    exclude:
-      - README.md
-      - RELEASENOTES.md
-      - LICENSE.md
-      - docker-compose.yml
-
-pr:
-  branches:
-    include:
-      - master
-      - release/*
+trigger: none
+pr: none
 
 resources:
   containers:
